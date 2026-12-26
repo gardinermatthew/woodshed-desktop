@@ -3,7 +3,8 @@ on: { push: { branches: [main] }, workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
   build:
-    runs-on: macos-15
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +30,7 @@ jobs:
         run: |
           mkdir -p "out/Woodshed for Mac"; cp src/mac/README.txt "out/Woodshed for Mac/"; cp -R dist/Woodshed.app "out/Woodshed for Mac/"; ditto -c -k --keepParent "out/Woodshed for Mac" Woodshed-Mac.zip; ls -la Woodshed-Mac.zip
       - uses: actions/upload-artifact@v4
-        with: { name: Woodshed-Mac, path: Woodshed-Mac.zip, compression-level: 0 }
+        with: { name: 'Woodshed-Mac-${{ matrix.mac }}', path: Woodshed-Mac.zip, compression-level: 0 }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: pictures, path: shots }
+        with: { name: 'pictures-${{ matrix.mac }}', path: shots }
