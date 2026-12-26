@@ -1,0 +1,14 @@
+DRUM SOUNDS
+Studio                  Unruly Drums by Karoryfer Samples (CC0)
+Vintage big kick        Big Rusty Drums by Karoryfer Samples (CC0)
+Brushes                 Big Rusty Drums by Karoryfer Samples (CC0)
+Jazz club, Lo-fi tape   Virtuosity Drums by Versilian Studios and Karoryfer Samples (CC0)
+Junkyard                Swirly Drums by Karoryfer Samples (CC0)
+Cajon and hands         Swirly Drums and Gogodze Phu Vol I by Karoryfer Samples (CC0)
+Hand percussion         Virtuosity Drums (CC0); claps from the Versilian Community Sample Library (CC0)
+Heavy rock              MuldjordKit by Lars Muldjord, Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0), stereo version by FreePats. Hits were selected, trimmed and leveled for Woodshed; its rim click and hat pedal come from Virtuosity Drums.
+                        If you release a recording that uses Heavy rock, credit it like this: Drum samples provided by DrumGizmo.org.
+80s beat box, 90s dance machine   Made for Woodshed.
+CC0 means free for any use, with no credit needed.
+
+Ogg Vorbis decoding by stb_vorbis (Sean Barrett, public domain).

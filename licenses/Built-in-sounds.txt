@@ -1,0 +1,11 @@
+BUILT-IN SOUNDS (GNU GPL v3, see GPL-3.0.txt)
+
+Amps: captures of real amps made by Tim R, from github.com/pelennor2170/NAM_models
+  Clean   a Fender TwinVerb, bright vibrato channel
+  Edge    a Magnatone Super 59 MkII, bridged and driven
+  Crunch  a Marshall JCM2000, crunch
+  Lead    a Marshall JCM2000, lead
+Cabs: Fender, Bogner and Marshall impulse responses from BYOD by Jatin Chowdhury, github.com/Chowdhury-DSP/BYOD
+Lone Star, Double Pour and Velcro: written for Woodshed as circuit simulations, with component values and circuit details from BYOD.
+
+Product names belong to their owners, who have nothing to do with this app.

@@ -1,0 +1,1 @@
+Lettering in the artwork uses fonts under the SIL Open Font License 1.1 (Rye, Creepster, Monoton, Pacifico, Bangers, Metal Mania, Alfa Slab One, Limelight, Cinzel Decorative, Rubik Dirt, Shrikhand, Lobster, Anton, Barlow and others in source/art/fonts). https://openfontlicense.org

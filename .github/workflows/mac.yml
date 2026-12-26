@@ -1,0 +1,35 @@
+name: Mac app
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the libraries
+        run: |
+          mkdir -p ../deps
+          git clone -q https://github.com/sdatkinson/NeuralAmpModelerCore ../deps/namcore
+          git -C ../deps/namcore checkout -q c52bc01c510fefeb466b674a6f4441719f690177
+          git clone -q --depth 1 -b 3.4.0 https://gitlab.com/libeigen/eigen.git ../deps/eigen
+      - name: Build
+        run: ./build-mac.sh
+      - name: Pretend audio interface
+        continue-on-error: true
+        run: brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; system_profiler SPAudioDataType
+      - name: Test the sound
+        run: python3 test/mac.py
+      - name: Pictures of the app
+        if: always()
+        run: |
+          mkdir -p shots
+          for t in rig drums clips settings; do cp test/mac/$t.js shots/; ( dist/Woodshed.app/Contents/MacOS/Woodshed --try "$PWD/shots/$t.js" & p=$!; sleep 9; screencapture -x shots/$t-screen.png; for i in $(seq 40); do kill -0 $p 2>/dev/null || break; sleep 1; done; kill $p 2>/dev/null || true ); done
+      - name: Pack
+        run: |
+          mkdir -p "out/Woodshed for Mac"; cp src/mac/README.txt "out/Woodshed for Mac/"; cp -R dist/Woodshed.app "out/Woodshed for Mac/"; ditto -c -k --keepParent "out/Woodshed for Mac" Woodshed-Mac.zip; ls -la Woodshed-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Woodshed-Mac, path: Woodshed-Mac.zip, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: shots }
