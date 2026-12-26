@@ -4,6 +4,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
+#include <sys/xattr.h>
 
 static NSString* const kHome = @"https://playwoodshed.app/"; // only this site may talk to the engine
 static NSString* ns(const std::string& s) { NSString* n = [[NSString alloc] initWithBytes:s.data() length:s.size() encoding:NSUTF8StringEncoding]; return n ?: @""; }
@@ -112,7 +113,9 @@ static void devicesChanged() { static int turn = 0; int t = ++turn; dispatch_aft
   m = [self menu:@"Window" in:b]; [self item:@"Minimize" to:m key:@"m" mask:C act:@selector(performMiniaturize:) tag:0]; [self item:@"Close Window" to:m key:@"w" mask:C act:@selector(performClose:) tag:0]; NSApp.windowsMenu = m; NSApp.mainMenu = b; }
 - (NSURL*)plugHome { return [[NSFileManager.defaultManager URLsForDirectory:NSLibraryDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"Audio/Plug-Ins/Components/Woodshed Rig.component"]; }
 - (BOOL)plugged { return [NSFileManager.defaultManager fileExistsAtPath:self.plugHome.path]; }
-- (NSString*)putPlugin { NSFileManager* f = NSFileManager.defaultManager; NSURL *from = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"Woodshed Rig.component"], *to = self.plugHome; NSError* e = nil; [f createDirectoryAtURL:to.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]; if (self.plugged && ![f removeItemAtURL:to error:&e]) return e.localizedDescription; return [f copyItemAtURL:from toURL:to error:&e] ? nil : e.localizedDescription ?: @"Unknown problem"; }
+- (NSString*)putPlugin { NSFileManager* f = NSFileManager.defaultManager; NSURL *from = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"Woodshed Rig.component"], *to = self.plugHome; NSError* e = nil; [f createDirectoryAtURL:to.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]; if (self.plugged && ![f removeItemAtURL:to error:&e]) return e.localizedDescription; if (![f copyItemAtURL:from toURL:to error:&e]) return e.localizedDescription ?: @"Unknown problem";
+  // The player has already allowed Woodshed and asked for this copy, so it shouldn't carry the zip's "downloaded" mark: Logic would refuse to load it.
+  removexattr(to.path.fileSystemRepresentation, "com.apple.quarantine", XATTR_NOFOLLOW); for (NSString* q in [f enumeratorAtPath:to.path]) removexattr([to.path stringByAppendingPathComponent:q].fileSystemRepresentation, "com.apple.quarantine", XATTR_NOFOLLOW); return nil; }
 - (void)tellUser:(NSString*)t more:(NSString*)m { NSAlert* a = [NSAlert new]; a.messageText = t; a.informativeText = m; [a beginSheetModalForWindow:g_wnd completionHandler:nil]; }
 - (void)plugin:(id)s { NSString* e = [self putPlugin]; if (e) [self tellUser:@"The plugin couldn’t be added" more:e]; else [self tellUser:@"The Rig is ready for Logic Pro" more:@"Quit and reopen Logic if it’s running. On a guitar track, click an empty Audio FX slot and choose Audio Units, Woodshed, Woodshed Rig.\n\nUse the Rig here or in Logic, not both at once, or you’ll hear your guitar twice. It works in GarageBand too."]; }
 - (void)unplug:(id)s { NSError* e = nil; if (!self.plugged) [self tellUser:@"The Rig isn’t in Logic Pro" more:@"There’s nothing to remove."]; else if ([NSFileManager.defaultManager removeItemAtURL:self.plugHome error:&e]) [self tellUser:@"The Rig is removed from Logic Pro" more:@"Songs that used it keep their settings and will find them again if you add it back."]; else [self tellUser:@"The plugin couldn’t be removed" more:e.localizedDescription]; }
