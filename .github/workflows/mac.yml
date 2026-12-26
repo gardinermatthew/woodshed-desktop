@@ -1,5 +1,6 @@
 name: Mac app
 on: { push: { branches: [main] }, workflow_dispatch: {} }
+concurrency: { group: mac, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   build:
