@@ -58,39 +58,43 @@ static NSString* resource(NSString* n) { return [NSString stringWithContentsOfFi
 static NSWindow* window(NSString* title, NSRect r, Page* p, id<NSWindowDelegate> d) { NSWindow* w = [[NSWindow alloc] initWithContentRect:r styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
   w.title = title; w.releasedWhenClosed = NO; w.titlebarAppearsTransparent = YES; w.backgroundColor = [NSColor colorWithSRGBRed:12 / 255. green:14 / 255. blue:13 / 255. alpha:1]; w.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]; w.contentView = p.view; w.delegate = d; w.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary; [w makeFirstResponder:p.view]; return w; }
 
-namespace plat {
-static void post(const std::string& s) { [g_page post:s]; }
-static void run(std::function<void()> f) { dispatch_async(dispatch_get_main_queue(), ^{ f(); }); }
-static void after(int id, int ms) { static int turn[8]; int t = ++turn[id]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)ms * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (t == turn[id]) timer(id); }); }
-static std::pair<const uint8_t*, size_t> builtin(const std::string& name) { // AMP_CLEAN, CAB_CAB112, KIT_STUDIO, KITX_STUDIO
+static void onTimer(int id); static void onMic(bool yes); static void onVideo(const json& m); static bool g_quiet = false; // run by the tests, without a window
+static struct Mac : Plat {
+void post(const std::string& s) override { [g_page post:s]; }
+void run(std::function<void()> f) override { dispatch_async(dispatch_get_main_queue(), ^{ f(); }); }
+void after(int id, int ms) override { static int turn[8]; int t = ++turn[id]; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)ms * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (t == turn[id]) onTimer(id); }); }
+std::pair<const uint8_t*, size_t> builtin(const std::string& name) override { // AMP_CLEAN, CAB_CAB112, KIT_STUDIO, KITX_STUDIO
   static std::map<std::string, NSData*> kept; std::string n = name; for (auto& c : n) c = (char)tolower(c); auto i = n.find('_'); if (i == std::string::npos) return {nullptr, 0}; std::string k = n.substr(0, i), f = n.substr(i + 1); f = k == "amp" ? f + ".nam" : k == "cab" ? f + ".f32" : k == "kit" ? "kits/" + f + ".ogg" : "kits/" + f + ".idx";
   auto& d = kept[f]; if (!d) d = [NSData dataWithContentsOfFile:[NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:ns("data/" + f)]]; if (!d) return {nullptr, 0}; return {(const uint8_t*)d.bytes, d.length}; }
-static bool mic(std::string& err) { if (g_headless) return true; switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio]) {
+bool mic(std::string& err) override { if (g_quiet) return true; switch ([AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio]) {
     case AVAuthorizationStatusAuthorized: return true;
-    case AVAuthorizationStatusNotDetermined: err = "Your Mac is asking whether Woodshed may use the microphone. That's how it hears your guitar, so choose Allow."; [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL yes) { plat::run([yes] { if (yes) powerOn(); else mic(g_err); pushState(); }); }]; return false;
+    case AVAuthorizationStatusNotDetermined: err = "Your Mac is asking whether Woodshed may use the microphone. That's how it hears your guitar, so choose Allow."; [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL yes) { run([yes] { onMic(yes); }); }]; return false;
     default: err = "Your Mac isn't letting Woodshed hear your guitar. Open System Settings, Privacy & Security, Microphone, turn Woodshed on, then open Woodshed again."; return false; } }
-static std::string pick(bool amp) { NSOpenPanel* p = [NSOpenPanel openPanel]; p.message = amp ? @"Choose an amp capture (.nam)" : @"Choose a cab IR (.wav)";
+std::string pick(bool amp) override { NSOpenPanel* p = [NSOpenPanel openPanel]; p.message = amp ? @"Choose an amp capture (.nam)" : @"Choose a cab IR (.wav)";
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
   p.allowedFileTypes = amp ? @[ @"nam" ] : @[ @"wav" ];
 #pragma clang diagnostic pop
   return [p runModal] == NSModalResponseOK && p.URL ? str(p.URL.path) : ""; }
-static void reveal(const fs::path& f) { [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:ns(u8(f)) isDirectory:YES]]; }
-static void browse(const std::string& u) { outside([NSURL URLWithString:ns(u)]); }
-static void fullscreen() { [g_wnd toggleFullScreen:nil]; }
-static void theme(bool dark, long v) { g_wnd.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua]; if (v >= 0) g_wnd.backgroundColor = [NSColor colorWithSRGBRed:(v >> 16) / 255. green:(v >> 8 & 255) / 255. blue:(v & 255) / 255. alpha:1]; }
-static void extOpen(const std::string& url) {
+void reveal(const fs::path& f) override { [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:ns(u8(f)) isDirectory:YES]]; }
+void browse(const std::string& u) override { outside([NSURL URLWithString:ns(u)]); }
+void fullscreen() override { [g_wnd toggleFullScreen:nil]; }
+void theme(bool dark, long v) override { g_wnd.appearance = [NSAppearance appearanceNamed:dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua]; if (v >= 0) g_wnd.backgroundColor = [NSColor colorWithSRGBRed:(v >> 16) / 255. green:(v >> 8 & 255) / 255. blue:(v & 255) / 255. alpha:1]; }
+void extOpen(const std::string& url) override {
   NSURL* u = [NSURL URLWithString:ns(url)]; if (!u) return; if (g_extWnd) { [g_extWnd makeKeyAndOrderFront:nil]; if (![g_extUrl isEqualToString:ns(url)]) { g_extUrl = ns(url); [g_ext.view loadRequest:[NSURLRequest requestWithURL:u]]; } return; }
   bool wide = url.find("youtube.com") != std::string::npos; NSRect s = (g_wnd.screen ?: NSScreen.mainScreen).visibleFrame, m = g_wnd.frame; CGFloat W = std::min<CGFloat>(wide ? 900 : 560, s.size.width), H = std::min<CGFloat>(wide ? 640 : 860, s.size.height - 30);
-  g_ext = [[Page alloc] initVideo:YES scripts:@[ resource(@"bridge.js") ] everyFrame:nil]; g_ext.onMessage = ^(NSString* t) { try { json j = json::parse(str(t)); if (j.is_object()) emit({{"ev", "ext"}, {"m", j}}); } catch (...) {} };
+  g_ext = [[Page alloc] initVideo:YES scripts:@[ resource(@"bridge.js") ] everyFrame:nil]; g_ext.onMessage = ^(NSString* t) { try { json j = json::parse(str(t)); if (j.is_object()) onVideo(j); } catch (...) {} };
   g_extWnd = window(@"Woodshed video", NSMakeRect(std::clamp<CGFloat>(NSMaxX(m) - W - 20, s.origin.x, NSMaxX(s) - W), std::clamp<CGFloat>(NSMaxY(m) - H - 60, s.origin.y, std::max(s.origin.y, NSMaxY(s) - H - 30)), W, H), g_ext, (id<NSWindowDelegate>)NSApp.delegate); g_extUrl = ns(url); [g_extWnd makeKeyAndOrderFront:nil]; [g_ext.view loadRequest:[NSURLRequest requestWithURL:u]]; }
-static void extClose() { [g_extWnd close]; }
-static void extSend(const std::string& m) { [g_ext post:m]; }
-}
+void extClose() override { [g_extWnd close]; }
+void extSend(const std::string& m) override { [g_ext post:m]; }
+} g_plat;
+static Core g{g_plat};
+
+static void onTimer(int id) { g.timer(id); } static void onMic(bool yes) { if (yes) g.powerOn(); else g_plat.mic(g.g_err); g.pushState(); } static void onVideo(const json& m) { g.emit({{"ev", "ext"}, {"m", m}}); }
 
 // An interface was plugged in or pulled out
 static void devicesChanged() { static int turn = 0; int t = ++turn; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ if (t != turn) return;
-    if (g_asio.running() && !g_asio.alive()) { std::string n = g_asio.name; powerOff(); g_err = "\"" + n + "\" was unplugged."; } else if (g_asio.running() && g_asio.fallback && S.driver != g_asio.name) { auto ds = listDevices(); if (ds.size() && !chooseDevice(ds, S.driver)->fallback) powerOn(); } pushState(); }); }
+    if (g.g_asio.running() && !g.g_asio.alive()) { std::string n = g.g_asio.name; g.powerOff(); g.g_err = "\"" + n + "\" was unplugged."; } else if (g.g_asio.running() && g.g_asio.fallback && g.S.driver != g.g_asio.name) { auto ds = listDevices(); if (ds.size() && !chooseDevice(ds, g.S.driver)->fallback) g.powerOn(); } g.pushState(); }); }
 
 @interface App : NSObject <NSApplicationDelegate, NSWindowDelegate>
 @property id<NSObject> awake; @property (copy) NSString* tryFile;
@@ -99,34 +103,41 @@ static void devicesChanged() { static int turn = 0; int t = ++turn; dispatch_aft
 - (NSMenuItem*)item:(NSString*)t to:(NSMenu*)m key:(NSString*)k mask:(NSEventModifierFlags)f act:(SEL)a tag:(NSInteger)n { NSMenuItem* i = [[NSMenuItem alloc] initWithTitle:t action:a keyEquivalent:k]; i.keyEquivalentModifierMask = f; i.tag = n; [m addItem:i]; return i; }
 - (NSMenu*)menu:(NSString*)t in:(NSMenu*)bar { NSMenuItem* i = [NSMenuItem new]; NSMenu* m = [[NSMenu alloc] initWithTitle:t]; i.submenu = m; [bar addItem:i]; return m; }
 - (void)menus { NSMenu* b = [NSMenu new]; const auto C = NSEventModifierFlagCommand; const auto CS = C | NSEventModifierFlagShift; NSMenu* m = [self menu:@"Woodshed" in:b];
-  [self item:@"About Woodshed" to:m key:@"" mask:C act:@selector(orderFrontStandardAboutPanel:) tag:0]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Hide Woodshed" to:m key:@"h" mask:C act:@selector(hide:) tag:0]; [self item:@"Hide Others" to:m key:@"h" mask:C | NSEventModifierFlagOption act:@selector(hideOtherApplications:) tag:0]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Quit Woodshed" to:m key:@"q" mask:C act:@selector(terminate:) tag:0];
+  [self item:@"About Woodshed" to:m key:@"" mask:C act:@selector(orderFrontStandardAboutPanel:) tag:0]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Add the Rig to Logic Pro…" to:m key:@"" mask:C act:@selector(plugin:) tag:0]; [self item:@"Remove the Rig from Logic Pro" to:m key:@"" mask:C act:@selector(unplug:) tag:0]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Hide Woodshed" to:m key:@"h" mask:C act:@selector(hide:) tag:0]; [self item:@"Hide Others" to:m key:@"h" mask:C | NSEventModifierFlagOption act:@selector(hideOtherApplications:) tag:0]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Quit Woodshed" to:m key:@"q" mask:C act:@selector(terminate:) tag:0];
   m = [self menu:@"Edit" in:b]; [self item:@"Undo" to:m key:@"z" mask:C act:@selector(undo:) tag:0]; [self item:@"Redo" to:m key:@"z" mask:CS act:@selector(redo:) tag:0]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Cut" to:m key:@"x" mask:C act:@selector(cut:) tag:0]; [self item:@"Copy" to:m key:@"c" mask:C act:@selector(copy:) tag:0]; [self item:@"Paste" to:m key:@"v" mask:C act:@selector(paste:) tag:0]; [self item:@"Select All" to:m key:@"a" mask:C act:@selector(selectAll:) tag:0];
   m = [self menu:@"Play" in:b]; SEL k = @selector(play:); // tag: function key number, +100 with Shift. Same shortcuts as on Windows, since Mac laptops keep the F keys for brightness and volume
   [self item:@"Drums: Play or Stop" to:m key:@"d" mask:C act:k tag:3]; [self item:@"Drums: Fill" to:m key:@"d" mask:CS act:k tag:103]; [m addItem:NSMenuItem.separatorItem]; [self item:@"Loop: Record, Play, Add a Layer" to:m key:@"l" mask:C act:k tag:6]; [self item:@"Loop: Undo a Layer" to:m key:@"l" mask:CS act:k tag:106]; [self item:@"Loop: Stop" to:m key:@"." mask:C act:k tag:7]; [m addItem:NSMenuItem.separatorItem];
   [self item:@"Tuner" to:m key:@"t" mask:C act:k tag:8]; [self item:@"Record Your Guitar" to:m key:@"r" mask:CS act:k tag:9]; [self item:@"Rotary Speaker Slow or Fast" to:m key:@"e" mask:C act:k tag:4];
   m = [self menu:@"View" in:b]; [self item:@"Reload Page" to:m key:@"r" mask:C act:@selector(again:) tag:0]; [self item:@"Enter Full Screen" to:m key:@"f" mask:C | NSEventModifierFlagControl act:@selector(toggleFullScreen:) tag:0];
   m = [self menu:@"Window" in:b]; [self item:@"Minimize" to:m key:@"m" mask:C act:@selector(performMiniaturize:) tag:0]; [self item:@"Close Window" to:m key:@"w" mask:C act:@selector(performClose:) tag:0]; NSApp.windowsMenu = m; NSApp.mainMenu = b; }
+- (NSURL*)plugHome { return [[NSFileManager.defaultManager URLsForDirectory:NSLibraryDirectory inDomains:NSUserDomainMask].firstObject URLByAppendingPathComponent:@"Audio/Plug-Ins/Components/Woodshed Rig.component"]; }
+- (BOOL)plugged { return [NSFileManager.defaultManager fileExistsAtPath:self.plugHome.path]; }
+- (NSString*)putPlugin { NSFileManager* f = NSFileManager.defaultManager; NSURL *from = [NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"Woodshed Rig.component"], *to = self.plugHome; NSError* e = nil; [f createDirectoryAtURL:to.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]; if (self.plugged && ![f removeItemAtURL:to error:&e]) return e.localizedDescription; return [f copyItemAtURL:from toURL:to error:&e] ? nil : e.localizedDescription ?: @"Unknown problem"; }
+- (void)tellUser:(NSString*)t more:(NSString*)m { NSAlert* a = [NSAlert new]; a.messageText = t; a.informativeText = m; [a beginSheetModalForWindow:g_wnd completionHandler:nil]; }
+- (void)plugin:(id)s { NSString* e = [self putPlugin]; if (e) [self tellUser:@"The plugin couldn’t be added" more:e]; else [self tellUser:@"The Rig is ready for Logic Pro" more:@"Quit and reopen Logic if it’s running. On a guitar track, click an empty Audio FX slot and choose Audio Units, Woodshed, Woodshed Rig.\n\nUse the Rig here or in Logic, not both at once, or you’ll hear your guitar twice. It works in GarageBand too."]; }
+- (void)unplug:(id)s { NSError* e = nil; if (!self.plugged) [self tellUser:@"The Rig isn’t in Logic Pro" more:@"There’s nothing to remove."]; else if ([NSFileManager.defaultManager removeItemAtURL:self.plugHome error:&e]) [self tellUser:@"The Rig is removed from Logic Pro" more:@"Songs that used it keep their settings and will find them again if you add it back."]; else [self tellUser:@"The plugin couldn’t be removed" more:e.localizedDescription]; }
+- (void)refreshPlugin { if (!self.plugged) return; NSString* (^v)(NSURL*) = ^(NSURL* u) { return [[NSDictionary dictionaryWithContentsOfURL:[u URLByAppendingPathComponent:@"Contents/Info.plist"]] objectForKey:@"CFBundleVersion"] ?: @""; }; if (![v(self.plugHome) isEqualToString:v([NSBundle.mainBundle.resourceURL URLByAppendingPathComponent:@"Woodshed Rig.component"])]) [self putPlugin]; } // a new version of the app brings the plugin along
 - (void)play:(NSMenuItem*)i { [g_page.view evaluateJavaScript:[NSString stringWithFormat:@"dispatchEvent(new KeyboardEvent('keydown',{key:'F%ld',shiftKey:%s,bubbles:true}))", (long)(i.tag % 100), i.tag > 100 ? "true" : "false"] completionHandler:nil]; }
 - (void)again:(id)s { if (ours(g_page.view.URL)) [g_page.view reload]; else [self home]; }
 - (void)home { [g_page.view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:kHome]]]; }
 - (void)applicationDidFinishLaunching:(NSNotification*)n {
   self.awake = [NSProcessInfo.processInfo beginActivityWithOptions:NSActivityUserInitiated | NSActivityLatencyCritical reason:@"Playing guitar"]; [self menus]; // no naps while you play
-  NSMutableArray* js = [NSMutableArray new]; for (int i = 0; i < 4; i++) [js addObject:resource([NSString stringWithFormat:@"art%d.js", i])]; g_page = [[Page alloc] initVideo:NO scripts:js everyFrame:resource(@"app.js")]; g_page.onMessage = ^(NSString* t) { command(str(t)); };
+  NSMutableArray* js = [NSMutableArray new]; for (int i = 0; i < 4; i++) [js addObject:resource([NSString stringWithFormat:@"art%d.js", i])]; g_page = [[Page alloc] initVideo:NO scripts:js everyFrame:resource(@"app.js")]; g_page.onMessage = ^(NSString* t) { g.command(str(t)); };
   NSRect s = NSScreen.mainScreen.visibleFrame; g_wnd = window(@"Woodshed", NSMakeRect(0, 0, std::min<CGFloat>(1360, s.size.width), std::min<CGFloat>(880, s.size.height - 30)), g_page, self); g_wnd.contentMinSize = NSMakeSize(960, 600); [g_wnd center]; g_wnd.frameAutosaveName = @"Woodshed"; [g_wnd makeKeyAndOrderFront:nil]; [NSApp activateIgnoringOtherApps:YES];
-  if (self.tryFile) [self tryOut]; [self home]; }
+  [self refreshPlugin]; if (self.tryFile) [self tryOut]; [self home]; }
 - (void)tryOut { NSString* f = self.tryFile; __block BOOL done = NO; g_page.onLoaded = ^{ if (done) return; done = YES; dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ // --try script.js: run a script in the page, print what it returns, save a picture (used by the build checks)
       [g_page.view callAsyncJavaScript:[NSString stringWithContentsOfFile:f encoding:NSUTF8StringEncoding error:nil] ?: @"" arguments:nil inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id r, NSError* e) { printf("%s\n", str([NSString stringWithFormat:@"%@", e ? e.description : r]).c_str()); fflush(stdout);
         [g_page.view takeSnapshotWithConfiguration:nil completionHandler:^(NSImage* im, NSError*) { NSBitmapImageRep* b = im.TIFFRepresentation ? [NSBitmapImageRep imageRepWithData:im.TIFFRepresentation] : nil; [[b representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[f stringByAppendingString:@".png"] atomically:YES]; [NSApp terminate:nil]; }]; }]; }); }; }
-- (void)windowWillClose:(NSNotification*)n { if (n.object == g_wnd) { [NSApp terminate:nil]; return; } if (n.object != g_extWnd) return; [g_ext.view stopLoading]; [g_ext.view.configuration.userContentController removeAllUserScripts]; [g_ext.view.configuration.userContentController removeScriptMessageHandlerForName:@"ws"]; [g_ext.view loadHTMLString:@"" baseURL:nil]; g_extWnd = nil; g_ext = nil; g_extUrl = nil; emit({{"ev", "ext"}, {"m", {{"closed", true}}}}); }
-- (void)applicationWillTerminate:(NSNotification*)n { quit(); }
+- (void)windowWillClose:(NSNotification*)n { if (n.object == g_wnd) { [NSApp terminate:nil]; return; } if (n.object != g_extWnd) return; [g_ext.view stopLoading]; [g_ext.view.configuration.userContentController removeAllUserScripts]; [g_ext.view.configuration.userContentController removeScriptMessageHandlerForName:@"ws"]; [g_ext.view loadHTMLString:@"" baseURL:nil]; g_extWnd = nil; g_ext = nil; g_extUrl = nil; g.emit({{"ev", "ext"}, {"m", {{"closed", true}}}}); }
+- (void)applicationWillTerminate:(NSNotification*)n { g.quit(); }
 - (BOOL)applicationShouldHandleReopen:(NSApplication*)a hasVisibleWindows:(BOOL)v { if (!v) [g_wnd makeKeyAndOrderFront:nil]; return YES; }
 @end
 
 int appMain(int argc, const char** argv) { @autoreleasepool {
-  NSString* tryFile = nil; for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--headless")) g_headless = true; /* used by the tests: same engine, driven over stdin */ if (!strcmp(argv[i], "--try") && i + 1 < argc) tryFile = ns(argv[i + 1]); }
-  auto dir = [](NSSearchPathDirectory d) { return fromU8(str([NSFileManager.defaultManager URLsForDirectory:d inDomains:NSUserDomainMask].firstObject.path)); }; g_data = dir(NSApplicationSupportDirectory) / "Woodshed"; g_music = dir(NSMusicDirectory) / "Woodshed";
-  if (const char* h = getenv("WOODSHED_DATA")) g_data = h; setup(); g_asio.onPanel = [] { [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:@"/System/Applications/Utilities/Audio MIDI Setup.app"]]; };
+  NSString* tryFile = nil; for (int i = 1; i < argc; i++) { if (!strcmp(argv[i], "--headless")) g.g_headless = g_quiet = true; /* used by the tests: same engine, driven over stdin */ if (!strcmp(argv[i], "--try") && i + 1 < argc) tryFile = ns(argv[i + 1]); }
+  auto dir = [](NSSearchPathDirectory d) { return fromU8(str([NSFileManager.defaultManager URLsForDirectory:d inDomains:NSUserDomainMask].firstObject.path)); }; g.g_data = dir(NSApplicationSupportDirectory) / "Woodshed"; g.g_music = dir(NSMusicDirectory) / "Woodshed";
+  if (const char* h = getenv("WOODSHED_DATA")) g.g_data = h; g.setup(); g.g_asio.onPanel = [] { [NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:@"/System/Applications/Utilities/Audio MIDI Setup.app"]]; };
   auto a = ws::ca::at(kAudioHardwarePropertyDevices); AudioObjectAddPropertyListenerBlock(kAudioObjectSystemObject, &a, dispatch_get_main_queue(), ^(UInt32, const AudioObjectPropertyAddress*) { devicesChanged(); });
-  NSTimer* t = [NSTimer timerWithTimeInterval:.05 repeats:YES block:^(NSTimer*) { timer(T_METER); }]; [NSRunLoop.mainRunLoop addTimer:t forMode:NSRunLoopCommonModes];
-  if (g_headless) { std::thread([] { std::string s; while (std::getline(std::cin, s)) plat::run([s] { command(s); }); plat::run([] { quit(); exit(0); }); }).detach(); pushState(); [NSRunLoop.mainRunLoop run]; return 0; }
+  NSTimer* t = [NSTimer timerWithTimeInterval:.05 repeats:YES block:^(NSTimer*) { g.timer(T_METER); }]; [NSRunLoop.mainRunLoop addTimer:t forMode:NSRunLoopCommonModes];
+  if (g.g_headless) { std::thread([] { std::string s; while (std::getline(std::cin, s)) g_plat.run([s] { g.command(s); }); g_plat.run([] { g.quit(); exit(0); }); }).detach(); g.pushState(); [NSRunLoop.mainRunLoop run]; return 0; }
   [NSApplication sharedApplication]; static App* app = [App new]; app.tryFile = tryFile; NSApp.delegate = app; NSApp.activationPolicy = NSApplicationActivationPolicyRegular; [NSApp run]; return 0; } }

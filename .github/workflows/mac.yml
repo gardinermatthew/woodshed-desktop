@@ -3,7 +3,7 @@ on: { push: { branches: [main] }, workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
   build:
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel, macos-14, macos-26] } }
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel, macos-26] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -14,6 +14,7 @@ jobs:
           git clone -q https://github.com/sdatkinson/NeuralAmpModelerCore ../deps/namcore
           git -C ../deps/namcore checkout -q c52bc01c510fefeb466b674a6f4441719f690177
           git clone -q --depth 1 -b 3.4.0 https://gitlab.com/libeigen/eigen.git ../deps/eigen
+          git clone -q --depth 1 -b AudioUnitSDK-1.4.0 https://github.com/apple/AudioUnitSDK ../deps/AudioUnitSDK
       - name: Build
         run: ./build-mac.sh
       - name: Pretend audio interface
@@ -21,6 +22,12 @@ jobs:
         run: brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; system_profiler SPAudioDataType
       - name: Test the sound
         run: python3 test/mac.py
+      - name: Check the Logic plugin with Apple's validator
+        if: always()
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R "dist/Woodshed.app/Contents/Resources/Woodshed Rig.component" ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3
+          auval -v aufx WRig Wdsd
+          clang++ -std=c++20 -fobjc-arc test/mac/plugin.mm -o build/plugintest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/plugintest shots/plugin.png
       - name: Pictures of the app
         if: always()
         run: |

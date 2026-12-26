@@ -3,13 +3,13 @@
 The desktop version of [Woodshed](https://playwoodshed.app): the practice app, plus a guitar rig, a drummer and practice clips from links. For Windows (ASIO) and Mac (Core Audio).
 
 - `src/core.h` settings and commands, shared; `src/*.h` amps, pedals, looper, reverb, rotary speaker and drums, also shared
-- `src/main.cpp`, `src/asio_host.h`, `src/webview.h` Windows; `src/mac/` Mac
+- `src/main.cpp`, `src/asio_host.h`, `src/webview.h` Windows; `src/mac/` Mac, including `plugin.mm`, the rig as an Audio Unit for Logic Pro
 - `ui/` the screens, added to playwoodshed.app inside the app's own window
 - `art/` draws the pedals, amps and drums; `data/` amp captures, cabs and drum kits
 
 ## Building
 
-Mac: put clones of [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore) and [Eigen](https://gitlab.com/libeigen/eigen) in `../deps/namcore` and `../deps/eigen`, then run `./build-mac.sh`. GitHub does the same on every push (`.github/workflows/mac.yml`).
+Mac: put clones of [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore), [Eigen](https://gitlab.com/libeigen/eigen) and Apple's [AudioUnitSDK](https://github.com/apple/AudioUnitSDK) in `../deps/namcore`, `../deps/eigen` and `../deps/AudioUnitSDK`, then run `./build-mac.sh`. GitHub does the same on every push (`.github/workflows/mac.yml`).
 
 Windows, from Linux: the same, plus Steinberg's ASIO SDK in `../deps/asio`, then `./build.sh`.
 

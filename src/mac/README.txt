@@ -17,6 +17,15 @@ SOUND
 - With no interface plugged in, the drums still play through your speakers.
 - Bluetooth headphones are too late to play guitar through. Use a cable.
 
+LOGIC PRO AND GARAGEBAND
+- In Woodshed, open the Woodshed menu at the top left of the screen and choose Add the Rig to Logic Pro. Then quit and reopen Logic.
+- On a guitar track, click an empty Audio FX slot > Audio Units > Woodshed > Woodshed Rig.
+- You get the pedalboard, amp, cab, delay and tuner. Settings are saved with the song, and the knobs can be automated.
+- Drums, the looper, clips and recording stay in the app. Presets you saved in the app show up in the plugin; to save new ones there, use Logic's own preset menu.
+- Turn on the track's Input Monitoring to hear yourself, and set Logic's I/O buffer to 128 or lower.
+- Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
+- When you update Woodshed, open it once and it updates the plugin too.
+
 SHORTCUTS (also in the Play menu)
 - Command+1 to 8 screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
 - Command+D drums, Shift+Command+D fill. Command+L loop, Command+. stop it, Shift+Command+L undo a layer
