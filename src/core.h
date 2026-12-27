@@ -3,8 +3,14 @@
 #pragma once
 #include "dsp.h"
 #include "wavfile.h"
+#pragma push_macro("YES")
+#pragma push_macro("NO")
+#undef YES // Apple's headers claim these words, and NAM has its own use for them
+#undef NO
 #include "NAM/activations.h"
 #include "NAM/get_dsp.h"
+#pragma pop_macro("NO")
+#pragma pop_macro("YES")
 #include "json.hpp"
 #include <chrono>
 #include <ctime>

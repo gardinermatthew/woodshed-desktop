@@ -6,8 +6,8 @@ F="-std=c++20 -O3 -DNDEBUG -mmacosx-version-min=11.3 -DNAM_SAMPLE_FLOAT -DNAM_EN
 j=(); for a in arm64 x86_64; do [ $a = arm64 ] && A="-arch arm64 -mcpu=apple-m1" || A="-arch x86_64 -mavx2 -mfma"
   for f in $N/NAM/*.cpp $N/NAM/*/*.cpp; do j+=("clang++ $F $A -w -c $f -o $O/$a.nam_$(echo "${f#$N/}" | tr / _).o"); done
   j+=("clang++ $F $A -fobjc-arc -Wall -Wno-unused-function -c src/mac/main.mm -o $O/$a.main.o" "clang++ $F -arch $a -fobjc-arc -c src/mac/boot.mm -o $O/$a.boot.o" "clang -O2 -w -arch $a -mmacosx-version-min=11.3 -DSTB_VORBIS_NO_STDIO -DSTB_VORBIS_NO_PUSHDATA_API -c third_party/stb_vorbis.c -o $O/$a.vorbis.o")
-  U="-I$DEPS/AudioUnitSDK/include"; for f in $DEPS/AudioUnitSDK/src/AudioUnitSDK/*.cpp; do j+=("clang++ $F $U -arch $a -w -fvisibility=hidden -c $f -o $O/au_$a.$(basename $f).o"); done
-  j+=("clang++ $F $U $A -fobjc-arc -Wall -Wno-unused-function -fvisibility=hidden -c src/mac/plugin.mm -o $O/au_$a.plugin.o"); done
+  U="-I$DEPS/AudioUnitSDK/include"; for f in $DEPS/AudioUnitSDK/src/AudioUnitSDK/*.cpp; do j+=("clang++ $F -std=c++2b $U -arch $a -w -fvisibility=hidden -c $f -o $O/au_$a.$(basename $f).o"); done
+  j+=("clang++ $F -std=c++2b $U $A -fobjc-arc -Wall -Wno-unused-function -fvisibility=hidden -c src/mac/plugin.mm -o $O/au_$a.plugin.o"); done
 printf '%s\0' "${j[@]}" | xargs -0 -P"$(sysctl -n hw.ncpu)" -n1 sh -c
 for a in arm64 x86_64; do clang++ -arch $a -mmacosx-version-min=11.3 -o $O/Woodshed.$a $O/$a.*.o -framework Cocoa -framework WebKit -framework AVFoundation -framework CoreAudio -framework AudioToolbox
   clang++ -bundle -arch $a -mmacosx-version-min=11.3 -o $O/WoodshedRig.$a $O/au_$a.*.o $O/$a.nam_*.o $O/$a.vorbis.o -framework Cocoa -framework WebKit -framework CoreAudio -framework AudioToolbox -framework AudioUnit -framework CoreMIDI; done
