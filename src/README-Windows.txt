@@ -1,4 +1,4 @@
-WOODSHED FOR WINDOWS 0.13
+WOODSHED FOR WINDOWS 0.13.1
 
 START
 1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
@@ -30,6 +30,7 @@ VOCAL (new in 0.13: Ctrl+7)
 - Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
 - Turn off Direct monitoring on the interface. Condenser mics need its 48V button on.
 - Start with one of the Starting points, then set Gain so the meter sits around 0 on loud words. Switch the meter to Squeeze and turn Threshold down until it reads 3 to 6 dB.
+- High gain gives a mic or instrument 18 dB more, or a line input 8 dB more, so turn Volume down before you press it.
 - Record saves your voice in the mix. The looper only loops the guitar.
 - Drag a knob up or down (Shift for fine moves), double-click to reset it, or click its value and type.
 - It's our own model, built from the published figures of the Avalon VT-737sp and not measured from a real one. Avalon has nothing to do with this app.
