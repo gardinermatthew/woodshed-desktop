@@ -1,0 +1,13 @@
+name: Publish a tested build
+on: { workflow_dispatch: { inputs: { run: { description: 'Mac app run to publish', required: true }, tag: { description: 'Version, such as mac-0.11', required: true } } } }
+permissions: { contents: write, actions: read }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', RUN: '${{ inputs.run }}', TAG: '${{ inputs.tag }}' }
+    steps:
+      - run: |
+          gh run download "$RUN" -n Woodshed-Mac-macos-15-intel; sha256sum Woodshed-Mac.zip; unzip -l Woodshed-Mac.zip | tail -1
+          sha=$(gh run view "$RUN" --json headSha -q .headSha)
+          printf '%s\n' "The first Mac version. For macOS 11.3 or newer, on Apple silicon or an Intel Mac from about 2014 on." "" "1. Download Woodshed-Mac.zip below, open it, and drag Woodshed to Applications." "2. Open it once. Your Mac blocks it because it isn't from the App Store, so go to System Settings > Privacy & Security and click Open Anyway." "3. For Logic Pro or GarageBand: Woodshed menu > Add the Rig to Logic Pro, then reopen Logic." "" "Tested by machine on an Intel Mac only. Not yet tried on Apple silicon, inside Logic, or with a real guitar, so start with the volume low." > notes.md
+          gh release create "$TAG" Woodshed-Mac.zip --target "$sha" --title "Woodshed for Mac 0.11" --notes-file notes.md
