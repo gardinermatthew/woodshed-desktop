@@ -85,7 +85,13 @@ with sync_playwright() as p:
     def part(sel,n):g.locator(sel).scroll_into_view_if_needed();pump(1.2);g.evaluate("s=>{const b=document.getElementById('rigbar');b.style.visibility='hidden';document.querySelector('.rgtoast').style.visibility='hidden'}",sel);g.locator(sel).screenshot(path=O+n+'.png');g.evaluate("()=>{document.getElementById('rigbar').style.visibility='';document.querySelector('.rgtoast').style.visibility=''}")
     for k,cb in(('Clean','1x12 open back'),('Edge','2x12'),('Crunch','2x12'),('Lead','4x12 closed back')):
         g.click(f'#rg-amps button:text-is("{k}")');g.click(f'#rg-cabs button:text-is("{cb}")');pump(.3);part('.rgstage','stage_'+k)
-    ck('amp picture follows the amp','amp_lead' in g.evaluate("document.getElementById('rg-amp').style.getPropertyValue('--pic')"));g.click('.tog');pump(.3);ck('amp power switch',E()['params']['ampOn']==0);g.click('.tog');pump(.2)
+    ck('amp picture follows the amp','amp_lead' in g.evaluate("document.getElementById('rg-amp').style.getPropertyValue('--pic')"));
+    lit=lambda q:g.evaluate("q=>{const c=document.getElementById(q).classList;return [c.contains('live'),c.contains('off')]}",q)
+    pw=E()['on']
+    for i in range(5):g.click('.tog');pump(.25);want=bool(i%2);L=lit('rg-amp');ck(f'amp light follows click {i+1} at once',L==[want and pw,not want] and g.get_attribute('.tog','aria-pressed')==str(want).lower(),L);ck(f'and so does the sound setting',E()['params']['ampOn']==want)
+    g.click('.tog');pump(.2)
+    for i in range(4):g.click('[data-sw=cabOn]');pump(.25);ck(f'cab picture follows click {i+1} at once',lit('rg-cab')[1]==(i%2==0) and E()['params']['cabOn']==i%2)
+   
     f=g.locator('.lp [data-l=main]');f.scroll_into_view_if_needed();f.click();pump(1);f.click();pump(.5);part('.lpw','loopbox');g.click('.lp [data-l=clear]');pump(.4)
     # looper (Campfire)
     M=lambda:[x for x in a.ev if x['ev']=='meter'][-1]['loop'];g.keyboard.press('Control+5');pump(.2)

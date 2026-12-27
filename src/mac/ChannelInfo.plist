@@ -5,14 +5,14 @@
 <key>CFBundleExecutable</key><string>WoodshedVocal</string>
 <key>CFBundleIdentifier</key><string>app.playwoodshed.vocal</string>
 <key>CFBundlePackageType</key><string>BNDL</string>
-<key>CFBundleShortVersionString</key><string>0.14.1</string>
-<key>CFBundleVersion</key><string>15</string>
+<key>CFBundleShortVersionString</key><string>0.14.2</string>
+<key>CFBundleVersion</key><string>16</string>
 <key>LSMinimumSystemVersion</key><string>11.3</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>AudioComponents</key><array><dict>
   <key>type</key><string>aufx</string><key>subtype</key><string>WVoc</string><key>manufacturer</key><string>Wdsd</string>
   <key>name</key><string>Woodshed: Woodshed Vocal</string><key>description</key><string>Tube preamp, opto compressor and EQ</string>
-  <key>version</key><integer>3585</integer><key>factoryFunction</key><string>WoodshedVocalFactory</string><key>sandboxSafe</key><false/>
+  <key>version</key><integer>3586</integer><key>factoryFunction</key><string>WoodshedVocalFactory</string><key>sandboxSafe</key><false/>
   <key>tags</key><array><string>Vocals</string><string>Dynamics</string><string>EQ</string></array>
 </dict></array>
 </dict></plist>

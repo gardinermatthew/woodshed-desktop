@@ -1,4 +1,4 @@
-WOODSHED FOR WINDOWS 0.14.1
+WOODSHED FOR WINDOWS 0.14.2
 
 START
 1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
@@ -45,6 +45,7 @@ DRUMS AND TOOLS TOGETHER
 NEW IN 0.14.1
 - The amp's power switch now works like a real one: off is silent. It used to send your bare guitar through the cab. For pedals straight into the cab, choose No amp in the amp list.
 - Clean has more body and less glare, and is about as loud as the other amps.
+- 0.14.2 fixes the amp's power light and glow. After a click they showed the opposite of what the amp was doing. The cab had the same problem.
 
 NEW SOUNDS IN 0.9
 - Clean, Edge, Crunch and Lead are now captures of real amps, and the three cabs are recordings of real cabs.

@@ -1,4 +1,4 @@
-New: Moon Reel, a tape echo and spring reverb pedal. A Vocal screen, and Woodshed Vocal for Logic Pro: a tube preamp, opto compressor and EQ. The metronome, scales and changes share the drums' tempo and stay in time with them. The amp's power switch now goes silent when it's off, and Clean sounds fuller.
+New: Moon Reel, a tape echo and spring reverb pedal. A Vocal screen, and Woodshed Vocal for Logic Pro: a tube preamp, opto compressor and EQ. The metronome, scales and changes share the drums' tempo and stay in time with them. The amp's power switch now goes silent when it's off, its light always matches, and Clean sounds fuller.
 
 For macOS 11.3 or newer, on Apple silicon or an Intel Mac from about 2014 on.
 

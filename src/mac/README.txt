@@ -1,4 +1,4 @@
-WOODSHED FOR MAC 0.14.1
+WOODSHED FOR MAC 0.14.2
 
 START
 1. Drag Woodshed into your Applications folder, then open it.
@@ -29,6 +29,7 @@ LOGIC PRO AND GARAGEBAND
 NEW IN 0.14.1
 - The amp's power switch now works like a real one: off is silent. It used to send your bare guitar through the cab. For pedals straight into the cab, choose No amp in the amp list.
 - Clean has more body and less glare, and is about as loud as the other amps.
+- 0.14.2 fixes the amp's power light and glow. After a click they showed the opposite of what the amp was doing. The cab had the same problem.
 
 MOON REEL (new in 0.14, in the app and in Woodshed Rig)
 - A tape echo pedal with three playback heads and a built-in spring reverb. Pick heads and reverb on its label. Rate sets the echo time (head 1, 69 to 177 ms; heads 2 and 3 land later), and turning it bends the pitch like real tape. Past about 8.5, Repeats starts to build on itself, so mind the volume. Tape age makes the echoes darker, wobblier and rougher.
