@@ -118,17 +118,21 @@ enum Real { R_CLEAN, R_EDGE, R_CRUNCH, R_LEAD, R_COUNT };
 struct Amp {
   BuiltinAmp head; std::unique_ptr<nam::DSP> model; float norm = 1; int maxBlock = 0; std::vector<float> tmp;
   int real = -1; // which built-in real amp this is, or -1
+  bool thru = false; // "No amp": pedals straight into the cab
+  Biquad warm_[2]; // the Clean capture is of an amp set very bright, so it gets some body back and less glare
   std::vector<std::unique_ptr<nam::DSP>> more; std::vector<float> a_, b_; int ph_ = 0; // at 96 or 192 kHz the capture runs 2 or 4 times side by side, each on every 2nd or 4th sample, so it still hears 48 kHz
-  void fit(double sr, int block) { block = std::max(block, 64); maxBlock = block; /* before the interface opens there is no block size yet */ tmp.assign(block, 0.f); int R = 1 + (int)more.size(); ph_ = 0; a_.assign(block, 0.f); b_.assign(block, 0.f); if (model) model->Reset(sr / R, block); for (auto& m : more) m->Reset(sr / R, block); }
+  void fit(double sr, int block) { block = std::max(block, 64); maxBlock = block; /* before the interface opens there is no block size yet */ tmp.assign(block, 0.f); warm_[0].shelf(240, 4, false, sr); warm_[1].shelf(2600, -9, true, sr); int R = 1 + (int)more.size(); ph_ = 0; a_.assign(block, 0.f); b_.assign(block, 0.f); if (model) model->Reset(sr / R, block); for (auto& m : more) m->Reset(sr / R, block); }
   static int copies(double sr, double want) { int r = (int)std::lround(sr / (want > 0 ? want : 48000)); return r >= 4 ? 4 : r >= 2 ? 2 : 1; }
   // how loud each real amp is as Drive goes 0, 2.5, 5, 7.5, 10, measured with a recorded guitar through its cab
   static float level(int k, float drive) { static const float t[R_COUNT][5] = {{30.4f,22.9f,15.5f,11.6f,7.9f}, {14.4f,7.4f,1.8f,-1.1f,-3.2f}, {1.7f,-2.9f,-5.8f,-7.3f,-8.2f}, {-5.1f,-6.1f,-6.7f,-7.f,-7.2f}}; float q = std::clamp(drive * .4f, 0.f, 4.f); int j = std::min(3, (int)q); return db2lin(t[k][j] + (t[k][j + 1] - t[k][j]) * (q - j)); }
   void process(const float* in, float* out, int n, float drive) { // [audio]
+    if (thru) { if (out != in) std::memcpy(out, in, sizeof(float) * n); return; }
     if (!model) { head.process(in, out, n, drive); return; }
     static const float in3[R_COUNT][3] = {{-9, 6, 14}, {-12, 3, 14}, {-15, 0, 12}, {-15, 0, 10}}; float g = db2lin(real >= 0 ? lerp3(drive, in3[real][0], in3[real][1], in3[real][2]) : (drive - 5) * 3); for (int i = 0; i < n; i++) tmp[i] = in[i] * g;
     if (more.empty()) { float *ip = tmp.data(), *op = out; model->process(&ip, &op, n); }
     else { int R = 1 + (int)more.size(); for (int k = 0; k < R; k++) { int f = ((k - ph_) % R + R) % R, c = 0; for (int i = f; i < n; i += R) a_[c++] = tmp[i]; if (!c) continue; float *ip = a_.data(), *op = b_.data(); (k ? more[k - 1] : model)->process(&ip, &op, c); c = 0; for (int i = f; i < n; i += R) out[i] = b_[c++]; } ph_ = (ph_ + n) % R; }
     float o = real >= 0 ? level(real, drive) : norm * db2lin(-(drive - 5) * 1.2f); for (int i = 0; i < n; i++) out[i] = std::isfinite(out[i]) ? out[i] * o : 0.f;
+    if (real == R_CLEAN) for (int i = 0; i < n; i++) out[i] = warm_[1].run(warm_[0].run(out[i]));
   }
 };
 
@@ -249,7 +253,7 @@ public:
     for (int at = 0; at < n; at += maxBlock) { block(in + at, L + at, R + at, std::min(maxBlock, n - at)); if (voice) voice += maxBlock; }
     voice = nullptr; }
 private:
-  bool held_ = false; std::vector<float> da_, db_, x_, a_, l_, r_, lr_, dry_, tmp_, g_; Biquad dc_, eq_[4]; float tone_[4] = {-99, 0, 0, 0}; Delay delay_;
+  float ampG_ = 1; bool held_ = false; std::vector<float> da_, db_, x_, a_, l_, r_, lr_, dry_, tmp_, g_; Biquad dc_, eq_[4]; float tone_[4] = {-99, 0, 0, 0}; Delay delay_;
   float s_[P_COUNT], inG_ = 1, lvG_ = 0, fade_ = 0, env_ = 0, gate_ = 0, lim_ = 1, dMix_ = 0; bool open_ = false;
 
   void block(const float* in, float* L, float* R, int n) {
@@ -267,7 +271,9 @@ private:
     // pedals, then amp
     std::memcpy(a_.data(), x_.data(), sizeof(float) * n); if (early) for (int i = 0; i < n; i++) a_[i] *= g_[i];
     board.run(a_.data(), n, p + P_PEDS, tmp_.data());
-    if (p[P_AMP_ON] > .5f && amp.live) amp.live->process(a_.data(), a_.data(), n, p[P_DRIVE]);
+    // the power switch works like a real amp's: off is silent. "No amp" in the amp list is the way to play pedals straight into the cab
+    float pw = p[P_AMP_ON] > .5f ? 1.f : 0.f, ps = (float)(1 - exp(-1 / (.012 * sr))); if ((pw > 0 || ampG_ > 1e-4f) && amp.live) amp.live->process(a_.data(), a_.data(), n, p[P_DRIVE]);
+    for (int i = 0; i < n; i++) { ampG_ += (pw - ampG_) * ps; a_[i] *= ampG_; } if (pw == 0 && ampG_ < 1e-4f) ampG_ = 0;
     if (!early) for (int i = 0; i < n; i++) a_[i] *= g_[i];
     // tone
     float t[4] = {p[P_BASS], p[P_MID], p[P_TREBLE], p[P_PRESENCE]};

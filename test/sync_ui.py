@@ -24,7 +24,7 @@ body='''
         ev=[e for e in g.evaluate('__ev') if e[2]>since and pick(e)];d=onsets();x=[e[0]-d[np.abs(d-e[0]).argmin()] for e in ev if e[0]<d[-1]-50];x=np.array(x);w=[(i,len(ev),round(x[i]),[round(q-ev[i][0]) for q in d if abs(q-ev[i][0])<1200],round(d[-1]-ev[i][0]),ev[i][1]) for i in range(len(x)) if abs(x[i])>20];w and print('    odd',w);print('   ',kind,'n',len(x),'middle %.1f ms, spread %.1f, worst %.1f'%(np.median(x),np.percentile(x,90)-np.percentile(x,10),np.abs(x).max()) if len(x) else '');return x
     good=lambda x,n:len(x)>=n and abs(np.median(x))<8 and np.percentile(np.abs(x),90)<14
     P=lambda:g.evaluate('performance.now()');beat=lambda e:e[1]>1000;inf=lambda:g.evaluate('__wsSync.info()')
-    g.goto('https://playwoodshed.app/');pump(1);g.click('#rg-pw');pump(1);a.send(cmd='set',id='ampOn',v=0);a.send(cmd='set',id='level',v=-6)
+    g.goto('https://playwoodshed.app/');pump(1);g.click('#rg-pw');pump(1);a.send(cmd='amp',kind='none');a.send(cmd='set',id='level',v=-6)
     for i,v in(('drums.human',0),('drums.room',0),('drums.ring',0)):a.send(cmd='set',id=i,v=v)
     g.keyboard.press('Control+6');pump(.5);g.click('#dr-cats button:text-is("Just a click")');pump(.3);print('   clicks',g.eval_on_selector_all('#dr-gs button b','l=>l.map(x=>x.textContent)'));g.click('#dr-gs button >> nth=0');g.click('#dr-count');g.select_option('#dr-every','0');g.fill('#dr-bpm','112');g.keyboard.press('Enter');pump(.3)
     g.keyboard.press('Control+4');g.click('#t-tabs button:text-is("Metronome")');ck('tempo carried over',g.input_value('#m-bpm')=='112' and g.input_value('#p-bpm')=='112');shot('sync_met')

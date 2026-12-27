@@ -30,10 +30,11 @@ if __name__=='__main__':
     for b in (32,64,256):
         s=a.do(cmd='device',buffer=b);m=a.meters(3);ok(f'buffer {b}',s['buffer']==b and s['on'],('load%',round(float(np.median([x['load'] for x in m])),1),'drops',m[-1]['drops']))
     s=a.do(cmd='device',buffer=64)
+    a.send(cmd='set',id='ampOn',v=0);time.sleep(.6);m=a.meters(2);ok('amp off is silent',max(x['out'] for x in m)<-80,max(x['out'] for x in m));a.send(cmd='set',id='ampOn',v=1);a.do(cmd='amp',kind='none');time.sleep(.5);m=a.meters(4);ok('no amp lets the guitar through',max(x['out'] for x in m)>-30);a.do(cmd='amp',kind='crunch')
     # captures through the picker list (seed the library in settings, as the picker would)
     s=a.do(cmd='amp',kind='file',path=r'Z:\etc\passwd') if False else None
     n=len(a.ev);a.send(cmd='amp',kind='file',path='Z:\\etc\\passwd');time.sleep(.5);ok('page cannot open files that were never picked',not any(x['ev']=='state' for x in a.ev[n:]))
-    for c in('clean','edge','lead','clean0','crunch'):s=a.do(cmd='amp',kind=c);ok('head '+c,s['amp']['kind']==c)
+    for c in('clean','edge','lead','clean0','none','crunch'):s=a.do(cmd='amp',kind=c);ok('head '+c,s['amp']['kind']==c)
     for c in('cab112','cab212','rotary','cab412'):s=a.do(cmd='cab',kind=c);ok('cab '+c,s['cab']['kind']==c)
     a.do(cmd='tuner',on=True);m=a.meters(1);ok('tuner mutes',m[-1]['out']<-60);a.do(cmd='tuner',on=False)
     a.do(cmd='rec',on=True);time.sleep(3);n=len(a.ev);s=a.do(lambda x:x['ev']=='msg',cmd='rec',on=False);ok('recording',s['text'].startswith('Saved to'),s['text'])
@@ -51,6 +52,7 @@ if __name__=='__main__':
     for p in('squeeze','quack','basement','velcro','banshee','lone','double','whirl','daydream','nightmare','moonreel','lantern'):setp(p+'.on',1)
     a.send(cmd='board',order=['squeeze','quack','basement','velcro','banshee','lone','double','row','whirl','daydream','nightmare','moonreel','lantern']);m=a.meters(4);ok('all twelve at 32 samples',m[-1]['drops']==0,('load%',round(float(np.median([x['load'] for x in m])),1),'drops',m[-1]['drops']))
     s=a.do(cmd='device',buffer=64)
+    a.send(cmd='set',id='ampOn',v=0);time.sleep(.6);m=a.meters(2);ok('amp off is silent',max(x['out'] for x in m)<-80,max(x['out'] for x in m));a.send(cmd='set',id='ampOn',v=1);a.do(cmd='amp',kind='none');time.sleep(.5);m=a.meters(4);ok('no amp lets the guitar through',max(x['out'] for x in m)>-30);a.do(cmd='amp',kind='crunch')
     def lp(d,w=.4):a.send(cmd='loop',do=d);return a.meters(w)[-1]['loop']
     x=lp('main',2);ok('loop records',x['st']==1 and x['pos']>1,x);x=lp('main',1);ok('loop plays',x['st']==2 and x['len']>1.5,x);x=lp('main',1);ok('loop layer',x['st']==3 and x['layers']==2);lp('main');x=lp('undo');ok('loop undo',x['layers']==1 and x['undo']==2);s=a.do(cmd='device',buffer=128);x=a.meters(.5)[-1]['loop'];ok('loop survives buffer change',x['st']==2 and x['len']>1.5,x);a.do(cmd='device',buffer=64);x=lp('stop',2);ok('loop stops',x['st']==4);x=lp('clear');ok('loop clears',x['st']==0 and x['len']==0)
     n=len(a.ev);a.send(cmd='panel');s=a.wait(lambda x:x['ev']=='state',frm=n);ok('driver reset request reopens',s['on'],s['buffer'])

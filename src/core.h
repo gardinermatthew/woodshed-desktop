@@ -38,7 +38,7 @@ static int64_t steadyNs() { return std::chrono::duration_cast<std::chrono::nanos
 static std::string u8(const fs::path& p) { auto s = p.u8string(); return std::string(s.begin(), s.end()); }
 static fs::path fromU8(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 struct Sel { std::string kind, path; }; // kind: a built-in id, or "file"
-static const std::pair<const char*, const char*> kHeads[] = {{"clean", "Clean"}, {"edge", "Edge"}, {"crunch", "Crunch"}, {"lead", "Lead"}, {"clean0", "Old Clean"}, {"crunch0", "Old Crunch"}, {"lead0", "Old Lead"}}; // the first four are captures of real amps, in the order of enum Real
+static const std::pair<const char*, const char*> kHeads[] = {{"clean", "Clean"}, {"edge", "Edge"}, {"crunch", "Crunch"}, {"lead", "Lead"}, {"clean0", "Old Clean"}, {"crunch0", "Old Crunch"}, {"lead0", "Old Lead"}, {"none", "No amp"}}; // the first four are captures of real amps, in the order of enum Real
 static const std::pair<const char*, const char*> kCabs[] = {{"cab112", "1x12 open back"}, {"cab212", "2x12"}, {"cab412", "4x12 closed back"}, {"rotary", "Rotary speaker"}};
 static const std::pair<const char*, const char*> kKits[] = {{"studio", "Studio"}, {"vintage", "Vintage big kick"}, {"heavy", "Heavy rock"}, {"club", "Jazz club"}, {"brushes", "Brushes"}, {"junk", "Junkyard"}, {"lofi", "Lo-fi tape"}, {"cajon", "Cajon and hands"}, {"box", "80s beat box"}, {"dance", "90s dance machine"}};
 // an https page on YouTube or Instagram. signIn also allows the pages those sites send you to when you log in
@@ -99,7 +99,7 @@ void fitAmp(Amp& a) { // [ui] audio isn't using this amp yet
   a.fit(g_rig.sr, g_rig.maxBlock); }
 std::unique_ptr<Amp> headAmp(const std::string& id) { auto a = std::make_unique<Amp>(); int k = R_CRUNCH; for (int i = 0; i < (int)std::size(kHeads); i++) if (id == kHeads[i].first) k = i;
   if (k < R_COUNT) try { if (!g_real.count(k)) { auto [d, n] = plat.builtin("AMP_" + std::string(kHeads[k].first)); if (d) g_real[k] = json::parse(d, d + n); } a->model = nam::get_dsp(g_real.at(k)); a->real = k; } catch (...) { a->model.reset(); g_real.erase(k); }
-  if (!a->model) { static const int old[] = {V_CLEAN, V_CLEAN, V_CRUNCH, V_LEAD, V_CLEAN, V_CRUNCH, V_LEAD}; a->head.setup(old[k], g_rig.sr); }
+  if (!a->model) { static const int old[] = {V_CLEAN, V_CLEAN, V_CRUNCH, V_LEAD, V_CLEAN, V_CRUNCH, V_LEAD, V_CLEAN}; a->head.setup(old[k], g_rig.sr); a->thru = id == "none"; }
   fitAmp(*a); return a; }
 void giveAmp(std::unique_ptr<Amp> a) { g_rig.amp.offer(std::move(a)); if (!g_asio.running()) g_rig.amp.force(); }
 void chooseAmp(Sel sel) {
