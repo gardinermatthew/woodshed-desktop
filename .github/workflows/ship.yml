@@ -1,0 +1,29 @@
+name: Ship the Mac app
+# When a Mac build passes, publish it. When GitHub had no Mac free (its jobs end after about 15 minutes with nothing run), ask again. A real failure stops here.
+on: { workflow_run: { workflows: [Mac app], types: [completed] }, workflow_dispatch: { inputs: { run: { description: 'Mac app run to look at', required: true } } } }
+permissions: { contents: write, actions: write }
+concurrency: { group: ship }
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', RUN: '${{ github.event.workflow_run.id || inputs.run }}' }
+    steps:
+      - run: |
+          set -euo pipefail
+          run=$(gh api "repos/$GH_REPO/actions/runs/$RUN"); sha=$(jq -r .head_sha <<<"$run"); try=$(jq -r .run_attempt <<<"$run")
+          [ "$(jq -r .path <<<"$run")" = .github/workflows/mac.yml ] && [ "$(jq -r .head_branch <<<"$run")" = main ] && [ "$(jq -r .head_repository.full_name <<<"$run")" = "$GH_REPO" ] || { echo "Not a build of main"; exit 0; }
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs"); jq -r '.jobs[]|[.name,.conclusion,(.steps|length)]|@tsv' <<<"$jobs"
+          good=$(jq -r '[.jobs[]|select(.conclusion=="success").name|capture("\\((?<m>.*)\\)").m]|sort_by(.!="macos-15-intel")|.[0]//""' <<<"$jobs")
+          if [ -n "$good" ]; then
+            v=$(gh api "repos/$GH_REPO/contents/src/mac/README.txt?ref=$sha" -H 'Accept: application/vnd.github.raw' | head -1 | grep -oE '[0-9.]+$'); tag=mac-$v
+            if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out"; exit 0; fi
+            gh run download "$RUN" -n "Woodshed-Mac-$good"; sha256sum Woodshed-Mac.zip
+            gh api "repos/$GH_REPO/contents/src/mac/release-notes.md" -H 'Accept: application/vnd.github.raw' > notes.md
+            case $good in *intel*) on='an Intel Mac only. Not yet tried on Apple silicon,';; *) on='an Apple silicon Mac. Not yet tried';; esac
+            echo "Tested by machine on $on inside Logic, or with a real guitar, so start with the volume low." >> notes.md
+            gh release create "$tag" Woodshed-Mac.zip --target "$sha" --title "Woodshed for Mac $v" --notes-file notes.md --latest; exit 0
+          fi
+          if [ "$(jq '[.jobs[]|select(.steps|length>0)]|length' <<<"$jobs")" != 0 ]; then echo "A Mac ran it and it didn't pass"; exit 1; fi
+          newest=$(gh api "repos/$GH_REPO/actions/workflows/mac.yml/runs?per_page=1" --jq '.workflow_runs[0].id'); [ "$newest" = "$RUN" ] || { echo "A newer build has taken over"; exit 0; }
+          [ "$try" -lt 40 ] || { echo "Tried $try times"; exit 1; }
+          sleep 60; gh api -X POST "repos/$GH_REPO/actions/runs/$RUN/rerun"
