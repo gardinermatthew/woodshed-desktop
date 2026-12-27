@@ -23,6 +23,9 @@ public:
   std::atomic<bool> play{false}, playing{false}; std::atomic<int> bpm{96}, index{-1}, beatPos{0}, lit{0}; std::atomic<uint32_t> bars{0}; std::atomic<int> tap{0}; // tap: 1 + voice + 256 * strength (0..100), to try a drum by hand
   Slot<DrumKit> kit, perc; std::atomic<DrumProg*> inbox{nullptr}; std::array<std::atomic<DrumProg*>, 8> trash{};
   int barAt = -1; // [audio] where a new bar starts in this block, or -1
+  // [audio] where the bar was at a moment on the system's clock, so the screens can line their own sounds up with the drums
+  struct Clock { int64_t ns; double q, len, spq; uint32_t bar; }; int64_t blockAt = 0; int into = 0;
+  bool clock(Clock& c) const { for (int i = 0; i < 20; i++) { uint32_t a = ver_.load(std::memory_order_acquire); if (!a || a & 1) continue; c = {cn_.load(std::memory_order_relaxed), cq_.load(std::memory_order_relaxed), cl_q_.load(std::memory_order_relaxed), cs_.load(std::memory_order_relaxed), cb_.load(std::memory_order_relaxed)}; std::atomic_thread_fence(std::memory_order_acquire); if (ver_.load(std::memory_order_relaxed) == a) return true; } return false; }
   void offer(std::unique_ptr<DrumProg> p) { collect(); delete inbox.exchange(p.release()); }
   void collect() { for (auto& t : trash) delete t.exchange(nullptr); kit.collect(); perc.collect(); }
   ~Drums() { collect(); delete inbox.load(); delete cur_; delete pend_; }
@@ -36,6 +39,7 @@ public:
     if (!want && on_) { on_ = false; index = -1; }
     if (on_) { if (pend_ && pend_->now) { int i = std::min(i_, (int)pend_->order.size() - 1); dump(cur_); cur_ = pend_; pend_ = nullptr; if (i < 0) { on_ = false; play = false; } else { i_ = i; int64_t at = pos_; load(); if (at >= len_) at = at % len_; pos_ = at; while (h_ < hits() && when(h_) < pos_) h_++; } }
       int b = bpm; if (b != lastBpm_ && on_) { double f = (double)pos_ / len_; beatLen(); len_ = barLen(); pos_ = (int64_t)std::llround(f * len_); if (pos_ >= len_) pos_ = len_ - 1; h_ = 0; while (h_ < hits() && when(h_) < pos_) h_++; } }
+    if (on_) { uint32_t v = ver_.load(std::memory_order_relaxed); ver_.store(v + 1, std::memory_order_relaxed); std::atomic_thread_fence(std::memory_order_release); cn_.store(blockAt + (int64_t)(into * 1e9 / sr_), std::memory_order_relaxed); cq_.store((double)pos_ / spb_, std::memory_order_relaxed); cl_q_.store((double)len_ / spb_, std::memory_order_relaxed); cs_.store(spb_ / sr_, std::memory_order_relaxed); cb_.store(bars, std::memory_order_relaxed); ver_.store(v + 2, std::memory_order_release); } into += n;
     int d = 0; if (int t = tap.exchange(0)) hit((t - 1) & 255, ((t - 1) >> 8) / 100.f, 0, 0);
     while (on_ && d < n) { int64_t left = len_ - pos_; int m = (int)std::min<int64_t>(left, n - d);
       while (h_ < hits() && when(h_) < pos_ + m) { const auto& q = bar().hits[h_]; hit(q.voice, q.vel, d + (int)std::max<int64_t>(0, when(h_) - pos_), k.human); h_++; }
@@ -44,6 +48,7 @@ public:
     playing = on_;
     render(l, r, n, k); }
 private:
+  std::atomic<uint32_t> ver_{0}, cb_{0}; std::atomic<int64_t> cn_{0}; std::atomic<double> cq_{0}, cl_q_{4}, cs_{.5};
   struct Voice { bool on = false; const DrumKit* k; int v, at, len, wait; double p; float g, pan; float fade, df; uint32_t age; }; Voice vo_[48];
   double sr_ = 48000, swap_ = 1; bool on_ = false, edge_ = false; DrumProg *cur_ = nullptr, *pend_ = nullptr; int i_ = 0, h_ = 0, lastBpm_ = 0; int64_t pos_ = 0, len_ = 1, spb_ = 24000; uint32_t r_ = 0x9E3779B9, age_ = 0; int last_[DV_COUNT] = {}; Reverb rv_; Biquad lo_, hi_, cl_[2]; float env_[2] = {0, 0}, dcay_ = 0, lv_ = 0, bg_[DB_COUNT] = {};
   float rnd() { r_ ^= r_ << 13; r_ ^= r_ >> 17; r_ ^= r_ << 5; return (r_ >> 8) * (1.f / 16777216.f); }

@@ -1,4 +1,4 @@
-WOODSHED FOR MAC 0.11 (first Mac version)
+WOODSHED FOR MAC 0.12
 
 START
 1. Drag Woodshed into your Applications folder, then open it.
@@ -25,6 +25,13 @@ LOGIC PRO AND GARAGEBAND
 - Turn on the track's Input Monitoring to hear yourself, and set Logic's I/O buffer to 128 or lower.
 - Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
 - When you update Woodshed, open it once and it updates the plugin too.
+
+DRUMS AND TOOLS TOGETHER (new in 0.12)
+- Metronome, Scales and Changes share one tempo with the drums. Change it in either place and the other follows.
+- Start a tool while the drums play and it waits for the next bar, then stays locked to them. Its button pulses while it waits. It works the other way too: drums started under a running tool come in on its next bar.
+- Play scale now follows the tempo, in the note value closest to its old speed. The metronome's beats per bar follow the drums as well.
+- Changes is always 4/4. With drums in another time signature it stays on the beat, but not on the bar.
+- Match drums, at the top of each tool, turns this off and on. If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
 
 SHORTCUTS (also in the Play menu)
 - Command+1 to 8 screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch

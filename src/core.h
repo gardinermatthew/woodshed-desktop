@@ -33,6 +33,7 @@ struct Plat { // what each app provides. Everything is called on the window's th
   virtual void fullscreen() {} virtual void theme(bool, long) {} virtual void extOpen(const std::string&) {} virtual void extClose() {} virtual void extSend(const std::string&) {}
 };
 static void nap(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+static int64_t steadyNs() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static std::string u8(const fs::path& p) { auto s = p.u8string(); return std::string(s.begin(), s.end()); }
 static fs::path fromU8(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 struct Sel { std::string kind, path; }; // kind: a built-in id, or "file"
@@ -165,6 +166,7 @@ void command(const std::string& text) {
     if (c == "loop") { std::string d = j.value("do", ""); int b = d == "main" ? Looper::MAIN : d == "stop" ? Looper::STOP : d == "undo" ? Looper::UNDO : d == "clear" ? Looper::CLEAR : 0; if (!g_asio.running()) say("Turn the rig on first.", true); else if (b) g_rig.loop.press |= b; return; }
     if (c == "board") { setBoard(j.at("order")); saveSoon(); return; }
     if (c == "drums.prog") { if (j.contains("bpm")) g_rig.drums.bpm = std::clamp(j["bpm"].get<int>(), 30, 300); g_rig.drums.offer(readProg(j)); if (j.value("play", false)) { if (!g_asio.running()) { powerOn(); pushState(); } if (g_asio.running()) g_rig.drums.play = true; } return; }
+    if (c == "clock") { emit({{"ev", "clock"}, {"id", j.value("id", 0)}, {"t", steadyNs() / 1e6}}); return; } // lets a page compare its clock with ours
     if (c == "drums.stop") { g_rig.drums.play = false; return; }
     if (c == "drums.bpm") { g_rig.drums.bpm = std::clamp(j.at("v").get<int>(), 30, 300); return; }
     if (c == "drums.hit") { if (!g_asio.running()) { powerOn(); pushState(); } g_rig.drums.tap = 1 + std::clamp(j.at("voice").get<int>(), 0, DV_COUNT - 1) + 256 * std::clamp((int)(j.value("vel", .8) * 100), 1, 100); return; }
@@ -196,7 +198,7 @@ void command(const std::string& text) {
 
 void meter() { g_rig.amp.collect(); g_rig.cab.collect(); g_rig.drums.collect(); if (!g_asio.running()) return;
   auto db = [](std::atomic<float>& a) { float v = a.exchange(0); return v > 1e-5f ? std::round(200 * std::log10(v)) / 10 : -100.f; };
-  json j = {{"ev", "meter"}, {"in", db(g_rig.inPeak)}, {"out", db(g_rig.outPeak)}, {"load", std::round(g_asio.load * 1000) / 10}, {"drops", g_asio.overloads.load()}}; auto& L = g_rig.loop; j["loop"] = {{"st", L.state.load()}, {"pos", L.pos.load()}, {"len", L.len.load()}, {"layers", L.layers.load()}, {"undo", L.undo.load()}, {"max", Looper::SECONDS}, {"wait", g_rig.loopWaits.load()}}; auto& D = g_rig.drums; j["drums"] = {{"on", D.playing.load()}, {"i", D.index.load()}, {"at", D.beatPos.load()}, {"n", D.bars.load()}, {"hit", D.lit.exchange(0)}, {"bpm", D.bpm.load()}}; if (g_rig.tuner) j["hz"] = findPitch(g_rig); emit(j); }
+  json j = {{"ev", "meter"}, {"in", db(g_rig.inPeak)}, {"out", db(g_rig.outPeak)}, {"load", std::round(g_asio.load * 1000) / 10}, {"drops", g_asio.overloads.load()}}; auto& L = g_rig.loop; j["loop"] = {{"st", L.state.load()}, {"pos", L.pos.load()}, {"len", L.len.load()}, {"layers", L.layers.load()}, {"undo", L.undo.load()}, {"max", Looper::SECONDS}, {"wait", g_rig.loopWaits.load()}}; auto& D = g_rig.drums; j["drums"] = {{"on", D.playing.load()}, {"i", D.index.load()}, {"at", D.beatPos.load()}, {"n", D.bars.load()}, {"hit", D.lit.exchange(0)}, {"bpm", D.bpm.load()}}; if (Drums::Clock c; D.playing && D.clock(c)) { j["drums"]["ck"] = {{"t", c.ns / 1e6}, {"q", c.q}, {"len", c.len}, {"spq", c.spq}, {"lat", g_asio.outLat / g_asio.sr}}; j["drums"]["n"] = c.bar; } if (g_rig.tuner) j["hz"] = findPitch(g_rig); emit(j); }
 
 void restore() {
   try { std::ifstream f(g_data / "rig.json", std::ios::binary); if (f) { json j = json::parse(f); if (g_plugin) j["params"] = json::object(); migrate(j, boardIds()); if (j.contains("addBoard")) setBoard(j["addBoard"]); S.driver = j.value("driver", ""); S.input = j.value("input", 0); S.buffer = j.value("buffer", 0); S.amps = j.value("amps", S.amps); S.cabs = j.value("cabs", S.cabs); S.presets = j.value("presets", json::object()); S.preset = j.value("preset", ""); S.kit = j.value("kit", "studio"); if (g_plugin) { S.preset.clear(); throw 0; } if (j.contains("drums")) S.drums = j["drums"];
@@ -206,7 +208,7 @@ void restore() {
 void reopen() { if (!g_asio.running()) return; long pref = g_asio.bpref; S.buffer = g_asio.block; powerOn(); // the player changed the size in the driver's own panel: follow it
   if (g_asio.running() && g_asio.bpref != pref && g_asio.block != g_asio.bpref) { S.buffer = g_asio.bpref; powerOn(); saveSoon(); } pushState(); }
 void setup() { // before restore()
-  g_asio.onAudio = [this](const float* i, float* l, float* r, int n) { g_rig.process(i, l, r, n); }; g_asio.onPrepare = [this](double s, int b) { g_rig.prepare(s, b); refit(); }; g_asio.onReset = [this] { plat.run([this] { plat.after(T_REOPEN, 300); }); };
+  g_asio.onAudio = [this](const float* i, float* l, float* r, int n) { g_rig.drums.blockAt = steadyNs(); g_rig.drums.into = 0; g_rig.process(i, l, r, n); }; g_asio.onPrepare = [this](double s, int b) { g_rig.prepare(s, b); refit(); }; g_asio.onReset = [this] { plat.run([this] { plat.after(T_REOPEN, 300); }); };
   std::error_code e; fs::create_directories(g_data, e); nam::activations::Activation::enable_fast_tanh(); g_rig.prepare(48000, 256); restore(); }
 void timer(int id) { if (id == T_METER) meter(); else if (id == T_SAVE) save(); else if (id == T_REOPEN) reopen(); }
 void quit() { if (!g_headless) plat.extClose(); powerOff(); save(); }

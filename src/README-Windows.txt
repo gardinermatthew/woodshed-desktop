@@ -1,0 +1,78 @@
+WOODSHED FOR WINDOWS 0.12
+
+START
+1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
+2. Unzip this whole folder somewhere permanent, then open Woodshed.exe.
+   Windows may say "Windows protected your PC" because the app isn't code-signed: More info > Run anyway.
+3. Turn your speakers or headphones down, then press the power button at the bottom left. Amp settings are under Rig.
+
+UPDATING
+- Close Woodshed, then replace the old folder with this one. Clips, presets and settings are kept.
+
+CLIPS FROM A LINK
+- In Clips, paste a YouTube or Instagram link and press Add link. Looping, speed, saved sections, notes and the speed trainer all work on it.
+- The video plays in YouTube's or Instagram's own player, so you need to be online, and ads play as usual.
+- Some reels, and videos whose owner turned off embedding, open in their own window instead. The controls in Woodshed still work it. Instagram may ask you to log in there once.
+- Changing the key, the waveform, and key and chord detection need a video file.
+- Sound from clips comes out of your Windows sound output, so make the Volt that output to hear it with your guitar.
+
+DRUMS (Ctrl+6, or the Drums button in the bar)
+- Grooves: pick a kit and one of 100 grooves. Feel, fills, swing and added percussion change how it's played. Changes land on the next bar.
+- Song: line up sections (intro, verse, chorus...), each with its own groove, feel, length and fill. Drag to reorder. Double-click a section to play from it.
+- Make a beat: draw your own on a grid, or start from a groove and change it. Saved beats show up in Grooves and in the song builder.
+- F3 plays or stops from any screen, Shift+F3 plays a fill. Click the drums in the picture to hear them.
+- While drums play, the looper starts and stops on the next bar, so loops are always whole bars. Drums are never recorded into a loop, but they are in your F9 recordings (the dry guitar file stays guitar only).
+- Drums play through the Volt, so the rig has to be on.
+
+DRUMS AND TOOLS TOGETHER (new in 0.12)
+- Metronome, Scales and Changes share one tempo with the drums. Change it in either place and the other follows.
+- Start a tool while the drums play and it waits for the next bar, then stays locked to them. Its button pulses while it waits. It works the other way too: drums started under a running tool come in on its next bar.
+- Play scale now follows the tempo, in the note value closest to its old speed. The metronome's beats per bar follow the drums as well.
+- Changes is always 4/4. With drums in another time signature it stays on the beat, but not on the bar.
+- Match drums, at the top of each tool, turns this off and on. If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
+
+NEW SOUNDS IN 0.9
+- Clean, Edge, Crunch and Lead are now captures of real amps, and the three cabs are recordings of real cabs.
+- The amps from before are still there as Old Clean, Old Crunch and Old Lead. The old cab sounds are gone.
+- Lone Star, Double Pour, Velcro and Whirl were rebuilt. Presets that use these amps, cabs or pedals will sound different.
+- Clean stays clean: like the real amp, it wants a drive pedal in front. For breakup from the amp itself, use Edge.
+
+PEDALBOARD (at the top of Rig)
+- Your guitar runs through the top row left to right, then the bottom row, then into the amp. Drag pedals along a row, between rows, or straight off the shelf (Add pedal).
+- Hover over a knob to see its value. Double-click resets it.
+- Presets remember the whole board. Presets saved before 0.3 load with every pedal off.
+- Daydream and Night Terror have two switches. Loop is always listening: play something, then step on it to hear what you just played.
+  Ambience adds the live effect, and also soaks the loop when both are on. Clock slows both together.
+
+REVERB AND ROTARY
+- Reverb is now a pedal, Lantern: spring, plate and hall, three voices each. Older presets that used the reverb setting load with Lantern on.
+- Rotary speaker is a choice under Cab. Slow, Fast and Stop ramp up and down like a real one. F4 switches slow and fast. Use stereo speakers or headphones.
+- With a reverb or looper pedal on, the noise gate works before the pedals so it can't cut off their tails.
+
+LOOPER (Campfire, under the pedalboard)
+- F6 records, F6 again plays, F6 again adds a layer. F7 stops. Shift+F6 undoes or redoes the last layer. Loops can be up to 2 minutes.
+- It records everything you hear from the rig, so you can switch pedals off or change amps and the loop stays the same.
+- Smooth blends what's still ringing when you close the loop into its beginning. Use a longer time for ambient sounds.
+- Loops aren't saved when you close Woodshed. To keep one, let it play and press Record (F9).
+
+SHORTCUTS
+- Alt+1 to 9 (and 0 for the tenth) steps on that pedal from any screen; add Shift for its second switch
+- Ctrl+1 to 8 screens, F8 tuner, F9 record, F11 full screen
+- With a clip open: Space play, arrows move and change speed, A / B / L loop
+
+SETUP TIPS
+- Plug the guitar into the Volt with its INST button on, and choose that input under Rig > Audio interface.
+- Turn off Direct monitoring on the Volt, or you'll hear dry guitar on top of the amp.
+- Start at 128 samples. Try 64, then 32. If you hear clicks, go back up one step.
+- Hearing clips and the rig together: make the Volt your Windows sound output and set it to 48000 Hz in Windows too.
+
+FILES
+- Amp captures are .nam files, cabs are .wav impulse responses. Keep them in a permanent folder; Woodshed remembers where they are.
+- Recordings go to Music\Woodshed. Settings are in %LOCALAPPDATA%\Woodshed.
+- This app keeps its own clips and progress. To bring yours over: Settings > Export backup in the browser, then Import backup here.
+
+LICENSE
+Uses Steinberg's ASIO SDK under GPLv3, so if you share this app, share its source too (it's in the source folder).
+The built-in amps and cabs are GPLv3 too; credits are in licenses\Built-in-sounds.txt. Drum credits are in licenses\Drums.txt.
+Amp captures run on NeuralAmpModelerCore (MIT). ASIO is a trademark of Steinberg Media Technologies GmbH.
+All of the source, with the amp and drum files: https://github.com/gardinermatthew/woodshed-desktop

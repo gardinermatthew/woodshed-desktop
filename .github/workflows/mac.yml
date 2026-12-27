@@ -34,7 +34,10 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           mkdir -p shots
-          for t in rig drums clips settings; do cp test/mac/$t.js shots/; ( dist/Woodshed.app/Contents/MacOS/Woodshed --try "$PWD/shots/$t.js" & p=$!; sleep 9; screencapture -x shots/$t-screen.png; for i in $(seq 40); do kill -0 $p 2>/dev/null || break; sleep 1; done; kill $p 2>/dev/null || true ); done
+          for t in rig drums clips settings sync; do cp test/mac/$t.js shots/; ( dist/Woodshed.app/Contents/MacOS/Woodshed --try "$PWD/shots/$t.js" > shots/$t.txt & p=$!; sleep 9; screencapture -x shots/$t-screen.png; for i in $(seq 40); do kill -0 $p 2>/dev/null || break; sleep 1; done; kill $p 2>/dev/null || true ); cat shots/$t.txt; done
+      - name: Tools stay with the drums
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: cat shots/sync.txt; grep -q '"synced":true' shots/sync.txt
       - name: Pack
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
