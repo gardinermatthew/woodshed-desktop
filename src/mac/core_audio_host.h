@@ -51,7 +51,7 @@ class AudioHost {
 public:
   std::function<void(double, int)> onPrepare; std::function<void(const float*, float*, float*, int)> onAudio; std::function<void()> onReset;
   std::atomic<int> overloads{0}; std::atomic<float> load{0};
-  double sr = 0; long block = 0, inLat = 0, outLat = 0, bmin = 0, bmax = 0, bpref = 0; int input = 0; std::string name; std::vector<std::string> inputs; bool fallback = false;
+  double sr = 0; long block = 0, inLat = 0, outLat = 0, bmin = 0, bmax = 0, bpref = 0; int input = 0, voiceIn = -1 /* second input for a mic; may be the guitar's own */; const float* voice() const { return voiceIn < 0 ? nullptr : v_.data(); } std::string name; std::vector<std::string> inputs; bool fallback = false;
   bool running() const { return on_; }
   bool alive() const { using namespace ca; for (AudioDeviceID d : {in_dev_, out_dev_}) if (d) { UInt32 a = 0; if (!get(d, kAudioDevicePropertyDeviceIsAlive, kAny, a) || !a) return false; } return true; }
 
@@ -65,11 +65,11 @@ public:
     UInt32 got = 0; wait([&] { return get(dev_, kAudioDevicePropertyBufferFrameSize, kAny, got) && got == want; }, 400); if (!got) return fail("\"" + d.name + "\" didn't report its buffer size."); block = got;
     int ni = d.in ? channels(d.in, kIn) : 0; if (d.in && ni < 1) return fail("\"" + d.name + "\" has no input right now. Is it plugged in?");
     for (int i = 0; i < ni; i++) { std::string t = text(d.in, kAudioObjectPropertyElementName, kIn, (UInt32)i + 1); inputs.push_back(t.empty() ? "Input " + std::to_string(i + 1) : t); } if (!ni) inputs.push_back("None");
-    input = ni ? std::clamp(wantIn, 0, ni - 1) : 0; in_ch_ = ni ? input : -1;
+    input = ni ? std::clamp(wantIn, 0, ni - 1) : 0; in_ch_ = ni ? input : -1; if (!ni) voiceIn = -1; else if (voiceIn < 0 || voiceIn >= ni) voiceIn = input;
     UInt32 st[2] = {1, 2}; get(d.out, kAudioDevicePropertyPreferredChannelsForStereo, kOut, st); int no = channels(d.out, kOut), skip = dev_ != d.out ? channels(d.in, kOut) : 0; if (no < 1) return fail("\"" + d.name + "\" has no output right now. Is it plugged in?");
     out_l_ = skip + std::clamp((int)st[0] - 1, 0, no - 1); out_r_ = no > 1 ? skip + std::clamp((int)st[1] - 1, 0, no - 1) : -1; if (out_r_ == out_l_) out_r_ = -1;
     auto lat = [&](AudioDeviceID x, AudioObjectPropertyScope s) { long n = number(x, kAudioDevicePropertyLatency, s) + number(x, kAudioDevicePropertySafetyOffset, s) + block; auto str = list<AudioStreamID>(x, kAudioDevicePropertyStreams, s); if (str.size()) n += number(str[0], kAudioStreamPropertyLatency, kAny); return n; }; inLat = ni ? lat(d.in, kIn) : 0; outLat = lat(d.out, kOut);
-    x_.assign(kMax, 0.f); l_.assign(kMax, 0.f); r_.assign(kMax, 0.f); overloads = 0; load = 0; mach_timebase_info_data_t tb; mach_timebase_info(&tb); tick_ = tb.numer / (double)tb.denom * 1e-9; onPrepare(sr, (int)block);
+    x_.assign(kMax, 0.f); v_.assign(kMax, 0.f); l_.assign(kMax, 0.f); r_.assign(kMax, 0.f); overloads = 0; load = 0; mach_timebase_info_data_t tb; mach_timebase_info(&tb); tick_ = tb.numer / (double)tb.denom * 1e-9; onPrepare(sr, (int)block);
     if (AudioDeviceCreateIOProcID(dev_, proc, this, &id_) || !id_) return fail("\"" + d.name + "\" wouldn't take audio from Woodshed.");
     for (auto s : kWatch) { auto a = at(s); AudioObjectAddPropertyListener(dev_, &a, changed, this); } watching_ = true;
     go_ = true; if (AudioDeviceStart(dev_, id_)) { go_ = false; return fail("\"" + d.name + "\" wouldn't start. Another app may be holding it, or it was just unplugged."); }
@@ -83,7 +83,7 @@ public:
   ~AudioHost() { close(); }
 private:
   static constexpr int kMax = 4096; static constexpr AudioObjectPropertySelector kWatch[] = {kAudioDevicePropertyNominalSampleRate, kAudioDeviceProcessorOverload};
-  AudioDeviceID dev_ = 0, made_ = 0, in_dev_ = 0, out_dev_ = 0; AudioDeviceIOProcID id_ = nullptr; bool on_ = false, watching_ = false; std::atomic<bool> go_{false}, busy_{false}; int in_ch_ = -1, out_l_ = 0, out_r_ = 1; double tick_ = 1e-9; std::vector<float> x_, l_, r_;
+  AudioDeviceID dev_ = 0, made_ = 0, in_dev_ = 0, out_dev_ = 0; AudioDeviceIOProcID id_ = nullptr; bool on_ = false, watching_ = false; std::atomic<bool> go_{false}, busy_{false}; int in_ch_ = -1, out_l_ = 0, out_r_ = 1; double tick_ = 1e-9; std::vector<float> x_, v_, l_, r_;
   static void rate(AudioDeviceID d) { using namespace ca; double r = 0; get(d, kAudioDevicePropertyNominalSampleRate, kAny, r); if (r == 48000) return; bool can = false; for (auto& q : list<AudioValueRange>(d, kAudioDevicePropertyAvailableNominalSampleRates)) can |= q.mMinimum <= 48000 && q.mMaximum >= 48000; if (!can) return;
     set(d, kAudioDevicePropertyNominalSampleRate, kAny, 48000.0); wait([&] { return get(d, kAudioDevicePropertyNominalSampleRate, kAny, r) && r == 48000; }, 2000); }
   // Two boxes run on two clocks. A private aggregate device makes them one, with the output gently stretched to follow the input.
@@ -100,8 +100,8 @@ private:
   static OSStatus proc(AudioObjectID, const AudioTimeStamp*, const AudioBufferList* in, const AudioTimeStamp*, AudioBufferList* out, const AudioTimeStamp*, void* me) { ((AudioHost*)me)->tick(in, out); return noErr; }
   void tick(const AudioBufferList* in, AudioBufferList* out) { // Core Audio's real-time thread
     busy_ = true; struct Done { std::atomic<bool>& b; ~Done() { b = false; } } done{busy_}; for (UInt32 i = 0; i < out->mNumberBuffers; i++) if (out->mBuffers[i].mData) memset(out->mBuffers[i].mData, 0, out->mBuffers[i].mDataByteSize); if (!go_) return;
-    uint64_t t = mach_absolute_time(); Chan a = find(in, in_ch_), l = find(out, out_l_), r = find(out, out_r_); int n = l.n; if (!l.p || n < 1) return;
-    for (int at = 0; at < n; at += kMax) { int k = std::min(kMax, n - at); for (int i = 0; i < k; i++) x_[i] = a.p && at + i < a.n ? a.p[(at + i) * a.step] : 0.f; onAudio(x_.data(), l_.data(), r_.data(), k);
+    uint64_t t = mach_absolute_time(); Chan a = find(in, in_ch_), m = find(in, voiceIn), l = find(out, out_l_), r = find(out, out_r_); int n = l.n; if (!l.p || n < 1) return;
+    for (int at = 0; at < n; at += kMax) { int k = std::min(kMax, n - at); for (int i = 0; i < k; i++) { x_[i] = a.p && at + i < a.n ? a.p[(at + i) * a.step] : 0.f; v_[i] = m.p && at + i < m.n ? m.p[(at + i) * m.step] : 0.f; } onAudio(x_.data(), l_.data(), r_.data(), k);
       if (r.p) for (int i = 0; i < k; i++) { l.p[(at + i) * l.step] = l_[i]; if (at + i < r.n) r.p[(at + i) * r.step] = r_[i]; } else for (int i = 0; i < k; i++) l.p[(at + i) * l.step] = .5f * (l_[i] + r_[i]); }
     float u = (float)((mach_absolute_time() - t) * tick_ * sr / n), o = load; load = u > o ? u : o + (u - o) * .02f; }
 };

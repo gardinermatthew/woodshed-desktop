@@ -1,4 +1,4 @@
-WOODSHED FOR WINDOWS 0.12
+WOODSHED FOR WINDOWS 0.13
 
 START
 1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
@@ -24,7 +24,17 @@ DRUMS (Ctrl+6, or the Drums button in the bar)
 - While drums play, the looper starts and stops on the next bar, so loops are always whole bars. Drums are never recorded into a loop, but they are in your F9 recordings (the dry guitar file stays guitar only).
 - Drums play through the Volt, so the rig has to be on.
 
-DRUMS AND TOOLS TOGETHER (new in 0.12)
+VOCAL (new in 0.13: Ctrl+7)
+- Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.
+- Turn mic on, and pick the input it's plugged into. With two inputs, keep the guitar in one and the mic in the other. With one, the guitar rig goes quiet while the mic is on.
+- Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
+- Turn off Direct monitoring on the interface. Condenser mics need its 48V button on.
+- Start with one of the Starting points, then set Gain so the meter sits around 0 on loud words. Switch the meter to Squeeze and turn Threshold down until it reads 3 to 6 dB.
+- Record saves your voice in the mix. The looper only loops the guitar.
+- Drag a knob up or down (Shift for fine moves), double-click to reset it, or click its value and type.
+- It's our own model, built from the published figures of the Avalon VT-737sp and not measured from a real one. Avalon has nothing to do with this app.
+
+DRUMS AND TOOLS TOGETHER
 - Metronome, Scales and Changes share one tempo with the drums. Change it in either place and the other follows.
 - Start a tool while the drums play and it waits for the next bar, then stays locked to them. Its button pulses while it waits. It works the other way too: drums started under a running tool come in on its next bar.
 - Play scale now follows the tempo, in the note value closest to its old speed. The metronome's beats per bar follow the drums as well.
@@ -57,7 +67,7 @@ LOOPER (Campfire, under the pedalboard)
 
 SHORTCUTS
 - Alt+1 to 9 (and 0 for the tenth) steps on that pedal from any screen; add Shift for its second switch
-- Ctrl+1 to 8 screens, F8 tuner, F9 record, F11 full screen
+- Ctrl+1 to 9 screens, F8 tuner, F9 record, F11 full screen
 - With a clip open: Space play, arrows move and change speed, A / B / L loop
 
 SETUP TIPS

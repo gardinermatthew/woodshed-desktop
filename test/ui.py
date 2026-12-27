@@ -18,7 +18,7 @@ with sync_playwright() as p:
             f=R+(u[25:].split('?')[0] or 'index.html');return r.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or 'application/json') if os.path.isfile(f) else r.fulfill(status=404)
         return r.abort()
     g.route('**/*',rt);g.expose_function('__toExe',lambda m:(sent.append(json.loads(m)),a.send(**json.loads(m)))[1])
-    g.add_init_script("window.chrome=window.chrome||{};window.__L=[];window.chrome.webview={postMessage:m=>window.__toExe(m),addEventListener:(t,f)=>window.__L.push(f)};");[g.add_init_script(path=f'build/art{i}.js') for i in range(4)];g.add_init_script(path='build/app.js')
+    g.add_init_script("window.chrome=window.chrome||{};window.__L=[];window.chrome.webview={postMessage:m=>window.__toExe(m),addEventListener:(t,f)=>window.__L.push(f)};");[g.add_init_script(path=f'build/art{i}.js') for i in range(4)];g.add_init_script(path='build/vocal.js');g.add_init_script(path='build/app.js')
     seen=[len(a.ev)]
     def pump(t=.5):
         e=time.time()+t
@@ -31,8 +31,8 @@ with sync_playwright() as p:
         ck('fits: '+n,not ov and not cl);g.screenshot(path=O+n+'.png')
     g.goto('https://playwoodshed.app/');pump()
     g.click('#rg-pw');pump(1);ck('power from bar',g.inner_text('#rg-st')=='Universal Audio Volt',g.inner_text('#rg-lat'))
-    for i,(n,s) in enumerate([('workout','#workout'),('clips','#library'),('ear','#ear'),('tools','#tools'),('rig','#rig'),('drums','#drums'),('notes','#notepad'),('settings','#settings')]):
-        g.keyboard.press(f'Control+{i+1}');pump(.2);vis=[x for x in('#workout','#library','#ear','#tools','#rig','#drums','#notepad','#settings') if g.is_visible(x)];ck(f'Ctrl+{i+1}',vis==[s],vis);shot(n)
+    for i,(n,s) in enumerate([('workout','#workout'),('clips','#library'),('ear','#ear'),('tools','#tools'),('rig','#rig'),('drums','#drums'),('vocal','#vocal'),('notes','#notepad'),('settings','#settings')]):
+        g.keyboard.press(f'Control+{i+1}');pump(.2);vis=[x for x in('#workout','#library','#ear','#tools','#rig','#drums','#vocal','#notepad','#settings') if g.is_visible(x)];ck(f'Ctrl+{i+1}',vis==[s],vis);shot(n)
     g.keyboard.press('Control+4')
     for t in g.locator('#t-tabs button').all():
         n=t.inner_text();t.click();shot('tool_'+n.replace(' ','').lower())
@@ -92,7 +92,7 @@ with sync_playwright() as p:
     f=g.locator('.lp [data-l=main]');f.scroll_into_view_if_needed();f.click();pump(1.5);ck('loop footswitch records once',M()['st']==1,g.inner_text('#rg-ls1'));f.click();pump(.6);ck('loop plays',M()['st']==2,g.inner_text('#rg-ls2'));g.keyboard.press('Control+2');g.keyboard.press('F6');pump(.5);ck('F6 adds a layer from Clips',M()['st']==3 and g.inner_text('#rg-lb').strip()=='Done');g.click('#rg-lb');pump(.4);ck('bar button',M()['st']==2)
     g.keyboard.press('Control+5');g.evaluate('scrollTo(0,0)');shot('looper');g.click('#rg-lu');pump(.4);ck('undo becomes redo',g.inner_text('#rg-lu')=='Redo');g.click('[data-lo=half]');pump(.4);ck('no layers at half speed',g.locator('.lp [data-l=main]').is_disabled());g.click('[data-lo=half]');g.keyboard.press('F7');pump(1.6);ck('F7 stops',M()['st']==4);g.click('.lp [data-l=clear]');pump(.4);ck('clear',M()['st']==0)
     # notes: switch between two without a back button
-    g.keyboard.press('Control+7');g.click('#np-new');g.fill('#np-text','Bends\nWork on the G string');g.wait_for_timeout(600);g.click('#np-new');g.fill('#np-text','Songs to learn');g.wait_for_timeout(600);g.locator('.np-item',has_text='Bends').click();ck('notes side by side',g.input_value('#np-text').startswith('Bends') and g.is_visible('#np-items'));shot('note_open')
+    g.keyboard.press('Control+8');g.click('#np-new');g.fill('#np-text','Bends\nWork on the G string');g.wait_for_timeout(600);g.click('#np-new');g.fill('#np-text','Songs to learn');g.wait_for_timeout(600);g.locator('.np-item',has_text='Bends').click();ck('notes side by side',g.input_value('#np-text').startswith('Bends') and g.is_visible('#np-items'));shot('note_open')
     # drop a clip
     d=base64.b64encode(open('/tmp/Blues_lick.webm','rb').read()).decode()
     g.evaluate("""d=>{const u=Uint8Array.from(atob(d),c=>c.charCodeAt(0)),t=new DataTransfer();t.items.add(new File([u],'Blues lick.webm',{type:'video/webm'}));for(const n of['dragenter','dragover','drop'])document.body.dispatchEvent(new DragEvent(n,{bubbles:true,cancelable:true,dataTransfer:t}))}""",d)

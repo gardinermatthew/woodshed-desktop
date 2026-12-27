@@ -1,6 +1,7 @@
 // Woodshed Desktop - the settings, and the messages between the page and the audio engine. Shared by the Windows and Mac apps:
 // include the system's audio host first (it defines AudioHost, DeviceInfo, listDevices, chooseDevice), then fill in plat::.
 #pragma once
+#include "channel.h"
 #include "dsp.h"
 #include "wavfile.h"
 #pragma push_macro("YES")
@@ -52,7 +53,7 @@ template <class T, class F> void hand(T* t, F f) { plat.run([t, f, live = std::w
 bool g_headless = false, g_plugin = false; /* a plugin keeps its settings in the song, and only borrows the app's presets and files */ Rig g_rig; AudioHost g_asio; fs::path g_data, g_music;
 
 // ---------- what the player has chosen (saved to rig.json) ----------
-struct Settings { std::string driver; int input = 0; long buffer = 0; Sel amp{"crunch", ""}, cab{"cab412", ""}; std::vector<std::string> amps, cabs; json presets = json::object(); std::string preset, kit = "studio"; json drums = nullptr; } S;
+struct Settings { std::string driver; int input = 0, voiceIn = -1; long buffer = 0; Sel amp{"crunch", ""}, cab{"cab412", ""}; std::vector<std::string> amps, cabs; json presets = json::object(); std::string preset, kit = "studio"; json drums = nullptr; } S;
 std::string g_err, g_modelNote; bool g_loading = false; int g_loadId = 0;
 
 void emit(const json& j) { std::string s = j.dump(-1, ' ', false, json::error_handler_t::replace); if (g_headless) { std::cout << s << "\n" << std::flush; } else plat.post(s); }
@@ -64,15 +65,25 @@ void setBoard(const json& a) { // each pedal at most once, and the row break exa
 // Before 0.7 reverb was a setting. Turn it into the reverb pedal so older presets keep their space.
 void migrate(json& q, json board) { json& p = q["params"]; if (!p.is_object() || p.contains("lantern.on")) return; bool on = p.value("reverbOn", 0.0) > .5; p["lantern.on"] = on ? 1 : 0; if (!on) return;
   p["lantern.mix"] = std::min(10.0, p.value("reverbMix", 18.0) * .14); p["lantern.decay"] = p.value("reverbSize", 4.0); p["lantern.type"] = 2; p["lantern.voice"] = 1; json b = q.contains("board") ? q["board"] : board; if (std::find(b.begin(), b.end(), "lantern") == b.end()) b.push_back("lantern"); q[q.contains("board") ? "board" : "addBoard"] = b; }
+// ---------- vocals: a mic through the Woodshed Vocal strip, mixed in after the looper ----------
+Channel g_voice; std::atomic<bool> g_singing{false}; std::atomic<float> g_voiceLevel{0}; std::vector<float> vbuf_; float vk_ = 0;
+void sing(const float*, int n) { // [audio]
+  const float* m = g_asio.voice(); float want = g_singing && m ? db2lin(g_voiceLevel) : 0.f; g_rig.onlyVoice = g_singing && g_asio.voiceIn == g_asio.input && m; if ((want == 0 && vk_ < 1e-5f) || !m || n > (int)vbuf_.size()) { if (want == 0) vk_ = 0; return; } if (vk_ == 0) g_voice.wipe();
+  for (int i = 0; i < n; i++) vbuf_[i] = std::isfinite(m[i]) ? m[i] : 0.f; const float* in[1] = {vbuf_.data()}; float* out[1] = {vbuf_.data()}; g_voice.process(in, out, 1, n); float k = 1 - expf((float)(-1 / (.01 * g_asio.sr))); for (int i = 0; i < n; i++) { vk_ += (want - vk_) * k; float v = vbuf_[i] * vk_; vbuf_[i] = std::isfinite(v) ? v : 0.f; } g_rig.voice = vbuf_.data(); }
+int voiceInput() const { return g_asio.running() ? g_asio.voiceIn : S.voiceIn; } // left alone (-1), it's the jack the guitar isn't in
+json voiceState() { json p; for (int i = 0; i < C_COUNT; i++) p[kChan[i].id] = std::round(g_voice.p[i].load() * 1000) / 1000; return {{"on", g_singing.load()}, {"input", voiceInput()}, {"level", g_voiceLevel.load()}, {"p", p}}; }
+void voiceSet(const std::string& id, double v) { if (std::isfinite(v)) for (int i = 0; i < C_COUNT; i++) if (id == kChan[i].id) g_voice.p[i] = std::clamp((float)v, kChan[i].lo, kChan[i].hi); }
+
 json snapshot() { json p; for (int i = 0; i < P_COUNT; i++) if (kParams[i].id[0]) p[kParams[i].id] = std::round(g_rig.p[i].load() * 100) / 100; return {{"params", p}, {"board", boardIds()}, {"amp", {{"kind", S.amp.kind}, {"path", S.amp.path}}}, {"cab", {{"kind", S.cab.kind}, {"path", S.cab.path}}}}; }
 void save() { if (g_plugin) return;
-  json j = snapshot(); j["driver"] = S.driver; j["input"] = S.input; j["buffer"] = S.buffer; j["amps"] = S.amps; j["cabs"] = S.cabs; j["presets"] = S.presets; j["preset"] = S.preset; j["kit"] = S.kit; j["drums"] = S.drums;
+  json j = snapshot(); j["driver"] = S.driver; j["input"] = S.input; j["buffer"] = S.buffer; j["amps"] = S.amps; j["cabs"] = S.cabs; j["presets"] = S.presets; j["preset"] = S.preset; j["kit"] = S.kit; j["drums"] = S.drums; j["voice"] = voiceState(); j["voice"].erase("on"); j["voice"]["input"] = S.voiceIn; // always starts switched off: an open mic by loud speakers howls
+ 
   auto tmp = g_data / "rig.tmp"; { std::ofstream f(tmp, std::ios::binary | std::ios::trunc); f << j.dump(1, ' ', false, json::error_handler_t::replace); if (!f.good()) return; } std::error_code e; fs::rename(tmp, g_data / "rig.json", e); }
 void saveSoon() { plat.after(T_SAVE, 600); }
 void setParam(const std::string& id, double v) { if (!std::isfinite(v) || id.empty()) return; for (int i = 0; i < P_COUNT; i++) if (id == kParams[i].id) g_rig.p[i] = std::clamp((float)v, kParams[i].lo, kParams[i].hi); }
 
 json state() {
-  json j = snapshot(); j["ev"] = "state"; j["on"] = g_asio.running(); j["err"] = g_err; j["driver"] = g_asio.running() ? g_asio.name : S.driver; j["input"] = S.input; j["loading"] = g_loading; j["note"] = g_modelNote; j["tuner"] = g_rig.tuner.load(); j["recording"] = g_rig.recording.load(); j["preset"] = S.preset;
+  json j = snapshot(); j["ev"] = "state"; if (!g_plugin) j["voice"] = voiceState(); j["on"] = g_asio.running(); j["err"] = g_err; j["driver"] = g_asio.running() ? g_asio.name : S.driver; j["input"] = S.input; j["loading"] = g_loading; j["note"] = g_modelNote; j["tuner"] = g_rig.tuner.load(); j["recording"] = g_rig.recording.load(); j["preset"] = S.preset;
   j["drivers"] = json::array(); for (auto& d : listDevices()) j["drivers"].push_back(d.name); j["inputs"] = g_asio.inputs; j["presets"] = json::array(); for (auto& [k, v] : S.presets.items()) j["presets"].push_back(k);
   auto lib = [](auto& builtin, auto& files) { json a = json::array(); for (auto& [id, n] : builtin) a.push_back({{"kind", id}, {"name", n}}); for (auto& f : files) a.push_back({{"kind", "file"}, {"path", f}, {"name", u8(fromU8(f).stem())}}); return a; };
   j["amps"] = lib(kHeads, S.amps); j["cabs"] = lib(kCabs, S.cabs); j["ranges"] = json::object(); for (auto& q : kParams) if (q.id[0]) j["ranges"][q.id] = {q.lo, q.hi, q.def};
@@ -148,7 +159,7 @@ void powerOff() { recStop(); g_asio.close(); g_rig.amp.force(); g_rig.cab.force(
 bool powerOn() {
   powerOff(); g_err.clear(); auto ds = listDevices(); if (ds.empty()) { g_err = kNoDevice; return false; }
   const DeviceInfo* d = chooseDevice(ds, S.driver); if (d->needsMic && !plat.mic(g_err)) return false; // Mac: asks the player, and turns the rig on once they allow it
-  bool ok = g_asio.open(*d, S.input, S.buffer > 0 ? S.buffer : 128, g_err);
+  g_asio.voiceIn = S.voiceIn >= 0 ? S.voiceIn : S.input == 0 ? 1 : 0; bool ok = g_asio.open(*d, S.input, S.buffer > 0 ? S.buffer : 128, g_err);
   if (ok && !d->fallback) { S.driver = d->name; S.input = g_asio.input; saveSoon(); }
   if (ok && d->fallback && S.driver != d->name) say(kFallback); return ok; }
 
@@ -166,6 +177,9 @@ void command(const std::string& text) {
     if (c == "loop") { std::string d = j.value("do", ""); int b = d == "main" ? Looper::MAIN : d == "stop" ? Looper::STOP : d == "undo" ? Looper::UNDO : d == "clear" ? Looper::CLEAR : 0; if (!g_asio.running()) say("Turn the rig on first.", true); else if (b) g_rig.loop.press |= b; return; }
     if (c == "board") { setBoard(j.at("order")); saveSoon(); return; }
     if (c == "drums.prog") { if (j.contains("bpm")) g_rig.drums.bpm = std::clamp(j["bpm"].get<int>(), 30, 300); g_rig.drums.offer(readProg(j)); if (j.value("play", false)) { if (!g_asio.running()) { powerOn(); pushState(); } if (g_asio.running()) g_rig.drums.play = true; } return; }
+    if (c == "voice.hello") { emit(chanInfo()); pushState(); return; }
+    if (c == "voice.set") { voiceSet(j.at("id"), j.at("v")); saveSoon(); return; }
+    if (c == "voice.level") { g_voiceLevel = std::clamp(j.value("v", 0.f), -40.f, 12.f); saveSoon(); return; }
     if (c == "clock") { emit({{"ev", "clock"}, {"id", j.value("id", 0)}, {"t", steadyNs() / 1e6}}); return; } // lets a page compare its clock with ours
     if (c == "drums.stop") { g_rig.drums.play = false; return; }
     if (c == "drums.bpm") { g_rig.drums.bpm = std::clamp(j.at("v").get<int>(), 30, 300); return; }
@@ -178,8 +192,11 @@ void command(const std::string& text) {
     if (c == "fullscreen") { if (!g_headless) plat.fullscreen(); return; }
     if (c == "theme") { std::string h = j.value("bar", ""); long v = h.size() == 7 && h[0] == '#' ? std::stol(h.substr(1), nullptr, 16) : -1; if (!g_headless) plat.theme(j.value("dark", true), v); return; } // the title bar matches the sidebar
     if (c == "power") { if (j.value("on", false)) powerOn(); else { g_err.clear(); powerOff(); } }
-    else if (c == "device") { if (j.contains("driver")) { S.driver = j["driver"]; S.input = 0; S.buffer = 0; } if (j.contains("input")) S.input = j["input"]; if (j.contains("buffer")) S.buffer = j["buffer"]; if (g_asio.running() || !g_err.empty()) powerOn(); saveSoon(); }
+    else if (c == "device") { if (j.contains("driver")) { S.driver = j["driver"]; S.input = 0; S.buffer = 0; S.voiceIn = -1; } if (j.contains("input")) S.input = j["input"]; if (j.contains("buffer")) S.buffer = j["buffer"]; if (g_asio.running() || !g_err.empty()) powerOn(); saveSoon(); }
     else if (c == "panel") { if (g_asio.running()) g_asio.panel(); return; }
+    else if (c == "voice.on") { g_singing = j.value("on", false); if (g_singing && !g_asio.running()) powerOn(); }
+    else if (c == "voice.input") { S.voiceIn = j.at("i"); saveSoon(); if (g_asio.running()) powerOn(); }
+    else if (c == "voice.preset") { int n = j.at("i"); if (n < 0 || n >= (int)chanPresets().size()) return; for (int i = 0; i < C_COUNT; i++) g_voice.p[i] = kChan[i].def; for (auto& v : chanPresets()[n].v) g_voice.p[v.first] = v.second; saveSoon(); }
     else if (c == "tuner") g_rig.tuner = j.value("on", false);
     else if (c == "rec") { if (j.value("on", false)) recStart(); else recStop(); }
     else if (c == "folder") { std::error_code e; fs::create_directories(g_music, e); if (!g_headless) plat.reveal(g_music); return; }
@@ -198,17 +215,17 @@ void command(const std::string& text) {
 
 void meter() { g_rig.amp.collect(); g_rig.cab.collect(); g_rig.drums.collect(); if (!g_asio.running()) return;
   auto db = [](std::atomic<float>& a) { float v = a.exchange(0); return v > 1e-5f ? std::round(200 * std::log10(v)) / 10 : -100.f; };
-  json j = {{"ev", "meter"}, {"in", db(g_rig.inPeak)}, {"out", db(g_rig.outPeak)}, {"load", std::round(g_asio.load * 1000) / 10}, {"drops", g_asio.overloads.load()}}; auto& L = g_rig.loop; j["loop"] = {{"st", L.state.load()}, {"pos", L.pos.load()}, {"len", L.len.load()}, {"layers", L.layers.load()}, {"undo", L.undo.load()}, {"max", Looper::SECONDS}, {"wait", g_rig.loopWaits.load()}}; auto& D = g_rig.drums; j["drums"] = {{"on", D.playing.load()}, {"i", D.index.load()}, {"at", D.beatPos.load()}, {"n", D.bars.load()}, {"hit", D.lit.exchange(0)}, {"bpm", D.bpm.load()}}; if (Drums::Clock c; D.playing && D.clock(c)) { j["drums"]["ck"] = {{"t", c.ns / 1e6}, {"q", c.q}, {"len", c.len}, {"spq", c.spq}, {"lat", g_asio.outLat / g_asio.sr}}; j["drums"]["n"] = c.bar; } if (g_rig.tuner) j["hz"] = findPitch(g_rig); emit(j); }
+  json j = {{"ev", "meter"}, {"in", db(g_rig.inPeak)}, {"out", db(g_rig.outPeak)}, {"load", std::round(g_asio.load * 1000) / 10}, {"drops", g_asio.overloads.load()}}; auto& L = g_rig.loop; j["loop"] = {{"st", L.state.load()}, {"pos", L.pos.load()}, {"len", L.len.load()}, {"layers", L.layers.load()}, {"undo", L.undo.load()}, {"max", Looper::SECONDS}, {"wait", g_rig.loopWaits.load()}}; auto& D = g_rig.drums; if (g_singing) j["voice"] = {{"vu", std::round(g_voice.vuOut * 10) / 10}, {"gr", std::round(g_voice.gr * 10) / 10}, {"peak", std::round(g_voice.peak * db2lin(g_voiceLevel) * 100) / 100}}; j["drums"] = {{"on", D.playing.load()}, {"i", D.index.load()}, {"at", D.beatPos.load()}, {"n", D.bars.load()}, {"hit", D.lit.exchange(0)}, {"bpm", D.bpm.load()}}; if (Drums::Clock c; D.playing && D.clock(c)) { j["drums"]["ck"] = {{"t", c.ns / 1e6}, {"q", c.q}, {"len", c.len}, {"spq", c.spq}, {"lat", g_asio.outLat / g_asio.sr}}; j["drums"]["n"] = c.bar; } if (g_rig.tuner) j["hz"] = findPitch(g_rig); emit(j); }
 
 void restore() {
-  try { std::ifstream f(g_data / "rig.json", std::ios::binary); if (f) { json j = json::parse(f); if (g_plugin) j["params"] = json::object(); migrate(j, boardIds()); if (j.contains("addBoard")) setBoard(j["addBoard"]); S.driver = j.value("driver", ""); S.input = j.value("input", 0); S.buffer = j.value("buffer", 0); S.amps = j.value("amps", S.amps); S.cabs = j.value("cabs", S.cabs); S.presets = j.value("presets", json::object()); S.preset = j.value("preset", ""); S.kit = j.value("kit", "studio"); if (g_plugin) { S.preset.clear(); throw 0; } if (j.contains("drums")) S.drums = j["drums"];
+  try { std::ifstream f(g_data / "rig.json", std::ios::binary); if (f) { json j = json::parse(f); if (g_plugin) j["params"] = json::object(); migrate(j, boardIds()); if (j.contains("addBoard")) setBoard(j["addBoard"]); S.driver = j.value("driver", ""); S.input = j.value("input", 0); S.buffer = j.value("buffer", 0); S.amps = j.value("amps", S.amps); S.cabs = j.value("cabs", S.cabs); S.presets = j.value("presets", json::object()); S.preset = j.value("preset", ""); S.kit = j.value("kit", "studio"); if (j.contains("voice") && !g_plugin) try { auto& q = j["voice"]; S.voiceIn = q.value("input", -1); g_voiceLevel = std::clamp(q.value("level", 0.f), -40.f, 12.f); for (auto& [k, v] : q.at("p").items()) if (v.is_number()) voiceSet(k, v); } catch (...) {} if (g_plugin) { S.preset.clear(); throw 0; } if (j.contains("drums")) S.drums = j["drums"];
       for (auto& [k, v] : j.at("params").items()) if (v.is_number()) setParam(k, v); if (j.contains("board")) setBoard(j["board"]); S.amp = {j["amp"].value("kind", "crunch"), j["amp"].value("path", "")}; S.cab = {j["cab"].value("kind", "cab412"), j["cab"].value("path", "")}; } } catch (...) {}
   Sel a = S.amp; giveAmp(headAmp(a.kind)); if (a.kind == "file") chooseAmp(a); chooseCab(S.cab); { bool ok = false; for (auto& k : kKits) ok |= S.kit == k.first; if (!ok) S.kit = "studio"; } if (!g_plugin) { loadKit("perc"); loadKit(S.kit); } }
 
 void reopen() { if (!g_asio.running()) return; long pref = g_asio.bpref; S.buffer = g_asio.block; powerOn(); // the player changed the size in the driver's own panel: follow it
   if (g_asio.running() && g_asio.bpref != pref && g_asio.block != g_asio.bpref) { S.buffer = g_asio.bpref; powerOn(); saveSoon(); } pushState(); }
 void setup() { // before restore()
-  g_asio.onAudio = [this](const float* i, float* l, float* r, int n) { g_rig.drums.blockAt = steadyNs(); g_rig.drums.into = 0; g_rig.process(i, l, r, n); }; g_asio.onPrepare = [this](double s, int b) { g_rig.prepare(s, b); refit(); }; g_asio.onReset = [this] { plat.run([this] { plat.after(T_REOPEN, 300); }); };
+  g_asio.onAudio = [this](const float* i, float* l, float* r, int n) { sing(i, n); g_rig.drums.blockAt = steadyNs(); g_rig.drums.into = 0; g_rig.process(i, l, r, n); }; g_asio.onPrepare = [this](double s, int b) { g_rig.prepare(s, b); refit(); vbuf_.assign(std::max(b, 4096), 0.f); vk_ = 0; g_voice.prepare(s); }; g_asio.onReset = [this] { plat.run([this] { plat.after(T_REOPEN, 300); }); };
   std::error_code e; fs::create_directories(g_data, e); nam::activations::Activation::enable_fast_tanh(); g_rig.prepare(48000, 256); restore(); }
 void timer(int id) { if (id == T_METER) meter(); else if (id == T_SAVE) save(); else if (id == T_REOPEN) reopen(); }
 void quit() { if (!g_headless) plat.extClose(); powerOff(); save(); }

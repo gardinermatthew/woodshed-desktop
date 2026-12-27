@@ -80,7 +80,7 @@ int appMain(HINSTANCE hi) {
   BOOL dark = TRUE; DwmSetWindowAttribute(g_wnd, 20, &dark, sizeof dark);
   g.g_asio.wnd = g_wnd; g.setup(); SetTimer(g_wnd, T_METER, 50, 0);
   if (g.g_headless) { std::thread([] { std::string s; while (std::getline(std::cin, s)) g_plat.run([s] { g.command(s); }); PostMessageW(g_wnd, WM_CLOSE, 0, 0); }).detach(); g.pushState(); }
-  else { ShowWindow(g_wnd, restoreWindow()); std::vector<std::wstring> js; for (const wchar_t* n : {L"ART0", L"ART1", L"ART2", L"ART3", L"RIGJS"}) if (HRSRC r = FindResourceW(hi, n, (LPCWSTR)RT_RCDATA)) js.push_back(widen(std::string((char*)LockResource(LoadResource(hi, r)), SizeofResource(hi, r))));
+  else { ShowWindow(g_wnd, restoreWindow()); std::vector<std::wstring> js; for (const wchar_t* n : {L"ART0", L"ART1", L"ART2", L"ART3", L"VOCAL", L"RIGJS"}) if (HRSRC r = FindResourceW(hi, n, (LPCWSTR)RT_RCDATA)) js.push_back(widen(std::string((char*)LockResource(LoadResource(hi, r)), SizeofResource(hi, r))));
     std::wstring err = g_web.create(g_wnd, (g.g_data / "WebView").wstring(), kHome, kOrigin, js, [](const std::wstring& m) { g.command(narrow(m.c_str())); });
     if (!err.empty()) { MessageBoxW(g_wnd, err.c_str(), L"Woodshed", MB_ICONERROR); return 1; } }
   MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); } return 0; }

@@ -233,6 +233,7 @@ public:
   Slot<Amp> amp; Slot<Cab> cab; Fifo recDry, recWet;
   std::atomic<bool> tuner{false}, recording{false}; std::atomic<int> recDropped{0};
   std::atomic<float> inPeak{0}, outPeak{0};
+  const float* voice = nullptr; bool onlyVoice = false; // [audio] a finished vocal to mix in, set before process(); onlyVoice: the mic is in the guitar's jack, so the guitar side stays quiet
   static constexpr int TN = 8192; float tbuf[TN] = {0}; std::atomic<uint32_t> tpos{0};
   double sr = 48000; int maxBlock = 0;
 
@@ -245,8 +246,8 @@ public:
   // [audio]
   void process(const float* in, float* L, float* R, int n) {
     FlushTiny ft; // decaying notes must not cost more CPU
-    for (int at = 0; at < n; at += maxBlock) block(in + at, L + at, R + at, std::min(maxBlock, n - at));
-  }
+    for (int at = 0; at < n; at += maxBlock) { block(in + at, L + at, R + at, std::min(maxBlock, n - at)); if (voice) voice += maxBlock; }
+    voice = nullptr; }
 private:
   bool held_ = false; std::vector<float> da_, db_, x_, a_, l_, r_, lr_, dry_, tmp_, g_; Biquad dc_, eq_[4]; float tone_[4] = {-99, 0, 0, 0}; Delay delay_;
   float s_[P_COUNT], inG_ = 1, lvG_ = 0, fade_ = 0, env_ = 0, gate_ = 0, lim_ = 1, dMix_ = 0; bool open_ = false;
@@ -280,7 +281,7 @@ private:
     for (int i = 0; i < n; i++) { dMix_ += dd; float e = delay_.run(spin ? (l_[i] + r_[i]) * .5f : a_[i], ms, fb) * dMix_; if (!spin) l_[i] = r_[i] = a_[i]; l_[i] += e; r_[i] += e; }
     dMix_ = dm;
     // level, fade (covers amp and cab swaps), and a safety limiter that never lets output pass full scale
-    uint64_t want = board.want; bool swap = amp.waiting() || cab.waiting() || want != board.live; float lv = tune ? 0.f : db2lin(p[P_LEVEL]), dl = (lv - lvG_) * k, fs = (float)(1 / (0.008 * sr)), lr = (float)(1 - exp(-1 / (0.08 * sr))); float op = 0;
+    uint64_t want = board.want; bool swap = amp.waiting() || cab.waiting() || want != board.live; float lv = tune || onlyVoice ? 0.f : db2lin(p[P_LEVEL]), dl = (lv - lvG_) * k, fs = (float)(1 / (0.008 * sr)), lr = (float)(1 - exp(-1 / (0.08 * sr))); float op = 0;
     for (int i = 0; i < n; i++) { lvG_ += dl; fade_ = std::clamp(fade_ + (swap ? -fs : fs), 0.f, 1.f); float q = lvG_ * fade_, a = l_[i] * q, b = r_[i] * q; if (!std::isfinite(a) || !std::isfinite(b)) a = b = 0; l_[i] = a; r_[i] = b; }
 Drums::Knobs dk{p[P_DR_LEVEL], p[P_DR_ROOM], p[P_DR_PUNCH], p[P_DR_TUNE], p[P_DR_RING], p[P_DR_HUMAN]}; for (int i = 0; i < DB_COUNT; i++) dk.bus[i] = p[P_DR_BUS + i]; drums.process(da_.data(), db_.data(), n, dk);
     // with the drummer playing, the looper's main switch waits for the next bar, so loops come out exactly in time
@@ -288,7 +289,7 @@ Drums::Knobs dk{p[P_DR_LEVEL], p[P_DR_ROOM], p[P_DR_PUNCH], p[P_DR_TUNE], p[P_DR
     if (held_ && (drums.barAt >= 0 || !drums.playing)) { held_ = false; cut = std::max(0, drums.barAt); if (!cut) pr |= Looper::MAIN; } loopWaits = held_; if (pr) loop.press |= pr;
     auto lp = [&](int at, int m) { loop.process(l_.data() + at, r_.data() + at, m, p[P_LOOP_LEVEL], p[P_LOOP_SMOOTH], p[P_LOOP_FADE], p[P_LOOP_KEEP], p[P_LOOP_HALF] > .5f, p[P_LOOP_REV] > .5f); }; // after level and fades, so amp swaps and the tuner never interrupt the loop
     if (cut) { lp(0, cut); loop.press |= Looper::MAIN; } lp(cut, n - cut);
-    for (int i = 0; i < n; i++) { l_[i] += da_[i]; r_[i] += db_[i]; }
+    for (int i = 0; i < n; i++) { float v = voice ? voice[i] : 0.f; l_[i] += da_[i] + v; r_[i] += db_[i] + v; }
     for (int i = 0; i < n; i++) { float a = l_[i], b = r_[i];
       float m = std::max(std::fabs(a), std::fabs(b)), want = m > .89f ? .89f / m : 1.f; lim_ = want < lim_ ? want : lim_ + (want - lim_) * lr;
       a *= lim_; b *= lim_; L[i] = a; R[i] = b; op = std::max(op, std::max(std::fabs(a), std::fabs(b))); lr_[2 * i] = a; lr_[2 * i + 1] = b; }

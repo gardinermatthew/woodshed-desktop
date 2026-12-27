@@ -18,7 +18,7 @@ with sync_playwright() as p:
             f=R+(u[25:].split('?')[0] or 'index.html');return r.fulfill(path=f,content_type=mimetypes.guess_type(f)[0] or 'application/json') if os.path.isfile(f) else r.fulfill(status=404)
         return r.abort()
     g.route('**/*',rt);g.expose_function('__toExe',lambda m:(sent.append(json.loads(m)),a.send(**json.loads(m)))[1])
-    g.add_init_script("window.chrome=window.chrome||{};window.__L=[];window.chrome.webview={postMessage:m=>window.__toExe(m),addEventListener:(t,f)=>window.__L.push(f)};");[g.add_init_script(path=f'build/art{i}.js') for i in range(4)];g.add_init_script(path='build/app.js')
+    g.add_init_script("window.chrome=window.chrome||{};window.__L=[];window.chrome.webview={postMessage:m=>window.__toExe(m),addEventListener:(t,f)=>window.__L.push(f)};");[g.add_init_script(path=f'build/art{i}.js') for i in range(4)];g.add_init_script(path='build/vocal.js');g.add_init_script(path='build/app.js')
     seen=[len(a.ev)]
     def pump(t=.5):
         e=time.time()+t

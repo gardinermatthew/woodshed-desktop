@@ -4,6 +4,7 @@ The desktop version of [Woodshed](https://playwoodshed.app): the practice app, p
 
 - `src/core.h` settings and commands, shared; `src/*.h` amps, pedals, looper, reverb, rotary speaker and drums, also shared
 - `src/main.cpp`, `src/asio_host.h`, `src/webview.h` Windows; `src/mac/` Mac, including two Audio Units for Logic Pro: `plugin.mm`, the rig, and `channel.mm`, the vocal strip (its sound is `src/channel.h`)
+- `src/channel.h` the vocal strip, used by the app's Vocal screen and the Mac plug-in
 - `ui/` the screens, added to playwoodshed.app inside the app's own window
 - `art/` draws the pedals, amps and drums; `data/` amp captures, cabs and drum kits
 

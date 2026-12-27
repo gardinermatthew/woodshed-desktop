@@ -26,6 +26,14 @@ LOGIC PRO AND GARAGEBAND
 - Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
 - When you update Woodshed, open it once and it updates the plug-ins too.
 
+VOCAL (new in 0.13: Command+7)
+- Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.
+- Turn mic on, and pick the input it's plugged into. With two inputs, keep the guitar in one and the mic in the other. With one, the guitar rig goes quiet while the mic is on.
+- Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
+- Turn off Direct monitoring on the interface. Condenser mics need its 48V button on.
+- Record saves your voice in the mix. The looper only loops the guitar.
+- The controls work as described under Woodshed Vocal below; it's the same strip.
+
 WOODSHED VOCAL (new in 0.13, for Logic Pro and GarageBand)
 - A tube preamp, opto compressor and four-band EQ in one strip, for voices, bass and acoustic guitar. In Logic: Audio FX > Audio Units > Woodshed > Woodshed Vocal.
 - Start with one of the Starting points, then set Gain so the meter sits around 0 on loud words. Switch the meter to Squeeze and turn Threshold down until it reads 3 to 6 dB.
@@ -43,7 +51,7 @@ DRUMS AND TOOLS TOGETHER (new in 0.12)
 - Match drums, at the top of each tool, turns this off and on. If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
 
 SHORTCUTS (also in the Play menu)
-- Command+1 to 8 screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
+- Command+1 to 9 screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
 - Command+D drums, Shift+Command+D fill. Command+L loop, Command+. stop it, Shift+Command+L undo a layer
 - Command+T tuner, Shift+Command+R record, Command+E rotary slow or fast, Control+Command+F full screen
 - With a clip open: Space play, arrows move and change speed, A / B / L loop

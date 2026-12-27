@@ -26,7 +26,7 @@ with sync_playwright() as p:
         if '.instagram.com/' in u and u.endswith('/embed/'):loads.append(u);return r.fulfill(body=IG0 if 'NOPLAY' in u else IG,content_type='text/html')
         return r.abort()
     g.route('**/*',rt);g.expose_function('__toExe',lambda m:(sent.append(json.loads(m)),a.send(**json.loads(m)))[1])
-    g.add_init_script("window.chrome=window.chrome||{};window.__L=[];window.chrome.webview={postMessage:m=>window.__toExe(m),addEventListener:(t,f)=>window.__L.push(f)};");[g.add_init_script(path=f'build/art{i}.js') for i in range(4)];g.add_init_script(path='build/app.js')
+    g.add_init_script("window.chrome=window.chrome||{};window.__L=[];window.chrome.webview={postMessage:m=>window.__toExe(m),addEventListener:(t,f)=>window.__L.push(f)};");[g.add_init_script(path=f'build/art{i}.js') for i in range(4)];g.add_init_script(path='build/vocal.js');g.add_init_script(path='build/app.js')
     seen=[len(a.ev)]
     def pump(t=.5):
         e=time.time()+t
