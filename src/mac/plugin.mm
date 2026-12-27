@@ -58,9 +58,9 @@ public:
     core.meter(); if (++beat_ % 2) return; bool moved = false; for (int i = 0; i < P_COUNT; i++) { float v = core.g_rig.p[i]; moved |= v != seen_[i]; seen_[i] = v; } if (moved) core.pushState(); } // automation moves the knobs on screen
 
   // --- the music program's side
-  OSStatus Version() override { return 0x000B00; } bool SupportsTail() AUSDK_RTSAFE override { return true; } Float64 GetTailTime() AUSDK_RTSAFE override { return 8; } bool CanScheduleParameters() const AUSDK_RTSAFE override { return false; }
+  bool SupportsTail() AUSDK_RTSAFE override { return true; } Float64 GetTailTime() AUSDK_RTSAFE override { return 8; } bool CanScheduleParameters() const AUSDK_RTSAFE override { return false; }
   UInt32 SupportedNumChannels(const AUChannelInfo** o) override { static const AUChannelInfo c[] = {{1, 1}, {1, 2}, {2, 2}}; if (o) *o = c; return 3; }
-  OSStatus Initialize() override { OSStatus e = AUEffectBase::Initialize(); if (e) return e; UInt32 a = GetInput(0)->GetStreamFormat().mChannelsPerFrame, b = GetOutput(0)->GetStreamFormat().mChannelsPerFrame; if (!((a == 1 && b <= 2) || (a == 2 && b == 2))) return kAudioUnitErr_FormatNotSupported;
+  OSStatus Initialize() override { OSStatus e = AUEffectBase::Initialize(); if (e) return e; UInt32 a = Input(0).GetStreamFormat().mChannelsPerFrame, b = Output(0).GetStreamFormat().mChannelsPerFrame; if (!((a == 1 && b <= 2) || (a == 2 && b == 2))) return kAudioUnitErr_FormatNotSupported;
     auto k = lock(); int n = (int)std::max<UInt32>(GetMaxFramesPerSlice(), 64); in_.assign(n, 0.f); l_.assign(n, 0.f); r_.assign(n, 0.f); core.g_asio.on = false; core.g_asio.sr = GetSampleRate(); core.g_asio.block = n; core.g_rig.prepare(GetSampleRate(), n); core.refit(); core.g_asio.on = true; return noErr; }
   void Cleanup() override { { auto k = lock(); core.g_asio.on = false; } AUEffectBase::Cleanup(); }
   OSStatus ProcessBufferLists(AudioUnitRenderActionFlags& f, const AudioBufferList& in, AudioBufferList& out, UInt32 n) AUSDK_RTSAFE override {
