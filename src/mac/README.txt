@@ -1,4 +1,4 @@
-WOODSHED FOR MAC 0.13
+WOODSHED FOR MAC 0.14
 
 START
 1. Drag Woodshed into your Applications folder, then open it.
@@ -25,6 +25,10 @@ LOGIC PRO AND GARAGEBAND
 - Turn on the track's Input Monitoring to hear yourself, and set Logic's I/O buffer to 128 or lower.
 - Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
 - When you update Woodshed, open it once and it updates the plug-ins too.
+
+MOON REEL (new in 0.14, in the app and in Woodshed Rig)
+- A tape echo pedal with three playback heads and a built-in spring reverb. Pick heads and reverb on its label. Rate sets the echo time (head 1, 69 to 177 ms; heads 2 and 3 land later), and turning it bends the pitch like real tape. Past about 8.5, Repeats starts to build on itself, so mind the volume. Tape age makes the echoes darker, wobblier and rougher.
+  It's our own model, built from the published figures of the Roland RE-201 Space Echo and not measured from a real one. Roland has nothing to do with this app.
 
 VOCAL (new in 0.13: Command+7)
 - Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.

@@ -31,7 +31,7 @@ inline float db2lin(float db) { return std::pow(10.f, db * 0.05f); }
 enum P { P_INPUT, P_GATE, P_DRIVE, P_BASS, P_MID, P_TREBLE, P_PRESENCE, P_LEVEL,
          P_DELAY_ON, P_DELAY_MS, P_DELAY_FB, P_DELAY_MIX,
          P_CAB_ON, P_AMP_ON, P_LOOP_LEVEL, P_LOOP_SMOOTH, P_LOOP_FADE, P_LOOP_KEEP, P_LOOP_HALF, P_LOOP_REV, P_ROT_FAST, P_ROT_STOP, P_ROT_DEPTH, P_ROT_BAL, P_ROT_SPREAD,
-         P_DR_LEVEL, P_DR_ROOM, P_DR_PUNCH, P_DR_TUNE, P_DR_RING, P_DR_HUMAN, P_DR_BUS, P_DR_SYNC = P_DR_BUS + 7, P_PEDS, P_COUNT = P_PEDS + 132 }; // pedals: 12 slots each, see pedals.h
+         P_DR_LEVEL, P_DR_ROOM, P_DR_PUNCH, P_DR_TUNE, P_DR_RING, P_DR_HUMAN, P_DR_BUS, P_DR_SYNC = P_DR_BUS + 7, P_PEDS, P_COUNT = P_PEDS + 144 }; // pedals: 12 slots each, see pedals.h
 struct ParamInfo { const char* id; float lo, hi, def; };
 inline const ParamInfo kRigParams[P_PEDS] = {
   {"input", -12, 24, 0},      // dB

@@ -48,4 +48,29 @@ public:
       on_ = std::clamp(on_ + (v[0] > .5f ? os : -os), 0.f, 1.f); pre_.put(x[i] * on_); pd_ += (pd - pd_) * .0006f; float a = pre_.tapf(pd_), y = 0; if (cur_ >= 0) y = cur_ < 3 ? sp.run(a, t, mod) : cur_ < 6 ? pl.run(a, t, mod) : ha.run(a, t, tb_ < 0 ? v[4] : tb_, tt_, mod);
       x[i] = x[i] * dry + hi_.run(lo_.run(y)) * g * dk_ * wet; } }
 };
+
+// Moon Reel: a tape echo with three playback heads and a spring tank, after the Roland RE-201's published layout (its twelve modes and head times).
+// One loop of tape runs past a record head and three playback heads, so Rate moves all three echoes together, and turning it bends their pitch.
+class MoonReel { SpringTank sp_; DLine t_; Biquad lo_, hi_, bump_, cut_; Pole dc_, dc2_; Lfo wow_, flut_; double sr_ = 48000; float d1_ = 0, fb_ = 0, on_ = 0, ng_ = 0, lg_ = 0, w_[3] = {0, 0, 0}, rw_ = 0, drop_ = 1, dropT_ = 1, tb_ = -1, tt_ = -1, tc_ = 0; uint32_t r_ = 0x2468ace; bool stale_ = true;
+  float rnd() { r_ ^= r_ << 13; r_ ^= r_ >> 17; r_ ^= r_ << 5; return (r_ >> 8) * (1.f / 16777216.f); }
+public:
+  static constexpr float kHead[3] = {1.f, 1.902f, 2.755f}; // where the heads sit: 69 to 177 ms, 131 to 337 ms, 189 to 489 ms
+  static constexpr int kModes = 12; static int heads(int m) { static const int h[kModes] = {1, 2, 4, 6, 1, 2, 4, 3, 6, 5, 7, 0}; return h[std::clamp(m, 0, kModes - 1)]; } static bool spring(int m) { return m >= 4; }
+  void setup(double s) { sr_ = s; sp_.setup(s); t_.setup((int)(s * .56)); wow_.set(.62, s); flut_.set(6.3, s); stale_ = true; }
+  void rest() { stale_ = true; }
+  void process(float* x, int n, const float* v) {
+    if (stale_) { t_.clear(); sp_.pick(0); for (auto* q : {&lo_, &hi_, &bump_, &cut_}) q->clear(); dc_.z = dc2_.z = 0; fb_ = d1_ = ng_ = lg_ = 0; tb_ = -1; tc_ = 0; drop_ = dropT_ = 1; stale_ = false; }
+    int m = std::clamp((int)(v[1] + .5f), 0, kModes - 1), h = heads(m), cnt = (h & 1) + (h >> 1 & 1) + (h >> 2 & 1); float ms = 177 * std::pow(69.f / 177, v[2] / 10), goal = ms * .001f * (float)sr_; if (d1_ == 0) d1_ = goal;
+    float k = v[3] / 10, loop = 1.22f * k * (.45f + .55f * k), ec = v[4] * v[4] * .028f, rv = v[5] * v[5] * .009f, age = v[8] / 10; // past about 8.5 the repeats feed themselves and it takes off; the tape's own squash keeps it in bounds
+    if (v[6] != tb_ || v[7] != tt_) { tb_ = v[6]; tt_ = v[7]; lo_.shelf(240, (tb_ - 5) * 2.6, false, sr_); hi_.shelf(2200, (tt_ - 5) * 2.6, true, sr_); }
+    float tc = 5600 * std::pow(100 / std::max(ms, 60.f), .45f) * (1 - .45f * age); if (std::fabs(tc - tc_) > 20) { if (tc_ == 0) { bump_.peak(110, .8, 2.2, sr_); dc_.set(70, sr_); dc2_.set(40, sr_); } tc_ = tc; cut_.lp(tc, .62, sr_); } // slow tape is dark tape
+    float os = (float)(1 / (.006 * sr_)), ws = (float)(1 / (.02 * sr_)), mot = (float)(1 - std::exp(-1 / (.16 * sr_))), wob = (.0011f + .0065f * age * age), flu = (.00022f + .0011f * age), ng = cnt ? 1 / std::sqrt((float)cnt) : 0, lg = cnt ? loop / cnt : 0;
+    for (int i = 0; i < n; i++) { on_ = std::clamp(on_ + (v[0] > .5f ? os : -os), 0.f, 1.f); float in = x[i] * on_; d1_ += (goal - d1_) * mot; // the motor takes a moment to change speed
+      ng_ += (ng - ng_) * ws * 3; lg_ += (lg - lg_) * ws * 3; float sway = 1 + wow_.run() * wob + flut_.run() * flu, y = 0, back = 0; for (int j = 0; j < 3; j++) { float to = h >> j & 1 ? 1.f : 0.f; w_[j] = std::clamp(w_[j] + (to > w_[j] ? ws : -ws), 0.f, 1.f); if (w_[j] > 0) { float a = t_.tapf(std::min(d1_ * kHead[j] * sway, (float)t_.n - 2)); y += a * w_[j]; back += a * w_[j]; } }
+      if (age > .3f && rnd() < (age - .3f) * 9e-5f) dropT_ = 1 - rnd() * age * .8f; dropT_ += (1 - dropT_) * .0004f; drop_ += (dropT_ - drop_) * .004f; // worn oxide: the odd short dip
+      fb_ = cut_.run(bump_.run(dc_.hp(back * drop_))) * lg_; float rec = in * 1.25f + fb_, q = rec * 1.35f; t_.put(q / std::sqrt(1 + q * q) / 1.35f + .02f * q * q / (1 + q * q)); // onto tape: loud signals round off, softly and a little lopsidedly
+      float e = hi_.run(lo_.run(cut_out(y * ng_ * drop_))) * ec, r = 0; rw_ = std::clamp(rw_ + (spring(m) ? ws : -ws), 0.f, 1.f); r = sp_.run(in * rw_, 2.3f, .25f) * rv; x[i] += e + r; } }
+private:
+  Pole pl_; float lastC_ = 0; float cut_out(float x) { if (lastC_ != tc_) { lastC_ = tc_; pl_.set(tc_ * .65f, sr_); } return dc2_.hp(pl_.lp(x)) * .82f; }
+};
 } // namespace ws

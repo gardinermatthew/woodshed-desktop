@@ -5,14 +5,14 @@
 <key>CFBundleExecutable</key><string>WoodshedRig</string>
 <key>CFBundleIdentifier</key><string>app.playwoodshed.rig</string>
 <key>CFBundlePackageType</key><string>BNDL</string>
-<key>CFBundleShortVersionString</key><string>0.13</string>
-<key>CFBundleVersion</key><string>13</string>
+<key>CFBundleShortVersionString</key><string>0.14</string>
+<key>CFBundleVersion</key><string>14</string>
 <key>LSMinimumSystemVersion</key><string>11.3</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>AudioComponents</key><array><dict>
   <key>type</key><string>aufx</string><key>subtype</key><string>WRig</string><key>manufacturer</key><string>Wdsd</string>
   <key>name</key><string>Woodshed: Woodshed Rig</string><key>description</key><string>Pedals, amp and cab</string>
-  <key>version</key><integer>3328</integer><key>factoryFunction</key><string>WoodshedRigFactory</string><key>sandboxSafe</key><false/>
+  <key>version</key><integer>3584</integer><key>factoryFunction</key><string>WoodshedRigFactory</string><key>sandboxSafe</key><false/>
   <key>tags</key><array><string>Guitar</string><string>Amp</string></array>
 </dict></array>
 </dict></plist>

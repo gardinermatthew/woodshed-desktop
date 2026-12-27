@@ -1,4 +1,4 @@
-WOODSHED FOR WINDOWS 0.13.1
+WOODSHED FOR WINDOWS 0.14
 
 START
 1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
@@ -57,6 +57,8 @@ PEDALBOARD (at the top of Rig)
 
 REVERB AND ROTARY
 - Reverb is now a pedal, Lantern: spring, plate and hall, three voices each. Older presets that used the reverb setting load with Lantern on.
+- New in 0.14: Moon Reel, a tape echo with three playback heads and a built-in spring reverb. Pick heads and reverb on its label. Rate sets the echo time (head 1, 69 to 177 ms; heads 2 and 3 land later), and turning it bends the pitch like real tape. Past about 8.5, Repeats starts to build on itself, so mind the volume. Tape age makes the echoes darker, wobblier and rougher.
+  It's our own model, built from the published figures of the Roland RE-201 Space Echo and not measured from a real one. Roland has nothing to do with this app.
 - Rotary speaker is a choice under Cab. Slow, Fast and Stop ramp up and down like a real one. F4 switches slow and fast. Use stereo speakers or headphones.
 - With a reverb or looper pedal on, the noise gate works before the pedals so it can't cut off their tails.
 

@@ -1,7 +1,7 @@
 import math,sys,os,numpy as np
 from lib import *
 H=230;ROW=(35,79)
-LAY={'n':(120,{4:[(32,33),(88,33),(32,82),(88,82)],3:[(32,33),(88,33),(60,82)]},[60]),'mid':(160,{5:[(30,33),(80,33),(130,33),(55,82),(105,82)]},[36,124]),'rv':(176,{6:[(34,33),(88,33),(142,33),(34,82),(88,82),(142,82)]},[88]),'wide':(236,{7:[(33,33),(90,33),(146,33),(203,33),(61,82),(118,82),(175,82)]},[40,196])}
+LAY={'n':(120,{4:[(32,33),(88,33),(32,82),(88,82)],3:[(32,33),(88,33),(60,82)]},[60]),'mid':(160,{5:[(30,33),(80,33),(130,33),(55,82),(105,82)]},[36,124]),'rv':(176,{6:[(34,33),(88,33),(142,33),(34,82),(88,82),(142,82)]},[88]),'reel':(236,{7:[(33,33),(90,33),(146,33),(203,33),(61,82),(118,82),(175,82)]},[196]),'wide':(236,{7:[(33,33),(90,33),(146,33),(203,33),(61,82),(118,82),(175,82)]},[40,196])}
 FY=192
 def star_field(a,n,h,y1,r=(.3,.9),al=.9):
     for _ in range(n):a.circ(a.rng.uniform(4,a.w-4),a.rng.uniform(4,y1),a.rng.uniform(*r));a.fill(h,al*a.rng.uniform(.4,1))
@@ -154,9 +154,21 @@ def nightmare(a):
         t=i/9;x=84+t*68;y=167.4+7.5*math.sin(math.pi*t);h=11+4*math.sin(math.pi*t);a.poly([(x-3.6,y),(x+3.6,y),(x,y+h)]);a.fill('#fff3cf')
         x=88+t*60;y=189+13*math.sin(math.pi*t);a.poly([(x-3,y),(x+3,y),(x,y-9)]);a.fill('#efdba8')
     a.text('creepster','NIGHT',39,168,23,'#ffd75a',K,4);a.text('creepster','TERROR',195,168,23,'#ffd75a',K,4)
+def moonreel(a):
+    W=a.w;a.all('#2b2350');a.rect(0,0,W,230);a.paint(a.grad([(0,'#1d1a44'),(.5,'#3d2a66'),(.8,'#8a3f6b'),(1,'#c8605a')],0,216));star_field(a,90,'#ffeec9',150);K='#17122e';cx,cy=70,149
+    for i,c in enumerate(('#f6d27a','#ee9a55','#d9604f','#8f3f73')): # the tape streams off behind it, striped like an old record sleeve
+        o=i*9;a.c.move_to(cx+8,cy-34+o);a.c.curve_to(150,cy-44+o,180,cy-8+o,246,cy-34+o);a.stroke(c,9.4)
+    a.c.move_to(cx+8,cy-39);a.c.curve_to(150,cy-49,180,cy-13,246,cy-39);a.stroke(K,1.6);a.c.move_to(cx+8,cy-2);a.c.curve_to(150,cy-12,180,cy+24,246,cy-2);a.stroke(K,1.6)
+    a.circ(cx,cy,45);a.fill(K);a.circ(cx,cy,42.5);a.paint(a.grad([(0,'#fff6dc'),(1,'#dcc79a')],cy-42,cy+42))
+    for x,y,r in((-24,-22,5),(20,-27,3.4),(30,6,4.4),(-31,8,3),(-12,31,4.2),(16,29,2.6)):a.circ(cx+x,cy+y,r);a.fill('#c9b182',.75)
+    for k in range(3): # three windows, like a tape reel's
+        t=k*2*math.pi/3-math.pi/2;a.circ(cx+20*math.cos(t),cy+20*math.sin(t),9.6);a.fill('#3d2a66',keep=True);a.stroke(K,2)
+    a.circ(cx,cy,6.4);a.fill('#d9604f',keep=True);a.stroke(K,2);a.circ(cx,cy,2);a.fill(K)
+    a.star(208,118,5,.35,4);a.fill('#fff6dc');a.star(150,108,3.4,.35,4);a.fill('#fff6dc')
+    a.text('limelight','Moon Reel',94,211,22,'#fff0c9',K,4.2)
 DEF={ # fn, layout, knob count, base paint, wear, gloss, tick colour, label shade
  'squeeze':(squeeze,'n',4,'#8fb0bc',.9,.7,'#f6f0dd'),'quack':(quack,'n',4,'#f0c060',.75,.8,'#4a2c08'),'basement':(basement,'n',4,'#4a555c',1.35,.45,'#c9c1a8'),'velcro':(velcro,'n',4,'#f2ead4',1.15,.55,'#54206f'),'banshee':(banshee,'n',4,'#c96a4a',1.2,.7,'#ffe9cf'),
- 'lone':(lone,'n',3,'#7fc39a',1.3,.72,'#e9f6dc'),'double':(double,'mid',5,'#8a7440',.8,.85,'#e0b75a'),'whirl':(whirl,'n',3,'#6f9fae',1.0,.8,'#f2e3c0'),'daydream':(daydream,'wide',7,'#f5ead8',.65,.8,'#4a3350'),'lantern':(lantern,'rv',6,'#c08a48',1.05,.72,'#ffe2a0'),'nightmare':(nightmare,'wide',7,'#7a3a34',1.45,.5,'#ffcf7a')}
+ 'lone':(lone,'n',3,'#7fc39a',1.3,.72,'#e9f6dc'),'double':(double,'mid',5,'#8a7440',.8,.85,'#e0b75a'),'whirl':(whirl,'n',3,'#6f9fae',1.0,.8,'#f2e3c0'),'daydream':(daydream,'wide',7,'#f5ead8',.65,.8,'#4a3350'),'lantern':(lantern,'rv',6,'#c08a48',1.05,.72,'#ffe2a0'),'moonreel':(moonreel,'reel',7,'#574a86',.95,.7,'#f6d27a'),'nightmare':(nightmare,'wide',7,'#7a3a34',1.45,.5,'#ffcf7a')}
 def make(k):
     fn,lay,n,base,wear,gloss,tick=DEF[k];w,kn,ft=LAY[lay];a=Art(w,H);a.rng=np.random.default_rng(sum(map(ord,k)));fn(a)
     for x,y in kn[n]:a.ticks(x,y,tick,18.6)

@@ -48,8 +48,8 @@ if __name__=='__main__':
     setp('lantern.type',2);setp('lantern.on',1);a.send(cmd='board',order=['lone','row','lantern']);m=a.meters(1.5);ok('reverb pedal runs',m[-1]['drops']==0 and max(x['out'] for x in m)>-30 and st()['board'][-1]=='lantern')
     a.send(cmd='board',order=['lone','amp','whirl']);ok('old boards still load',st()['board']==['lone','row','whirl'],st()['board'])
     s=a.do(cmd='device',buffer=32)
-    for p in('squeeze','quack','basement','velcro','banshee','lone','double','whirl','daydream','nightmare','lantern'):setp(p+'.on',1)
-    a.send(cmd='board',order=['squeeze','quack','basement','velcro','banshee','lone','double','row','whirl','daydream','nightmare','lantern']);m=a.meters(4);ok('all eleven at 32 samples',m[-1]['drops']==0,('load%',round(float(np.median([x['load'] for x in m])),1),'drops',m[-1]['drops']))
+    for p in('squeeze','quack','basement','velcro','banshee','lone','double','whirl','daydream','nightmare','moonreel','lantern'):setp(p+'.on',1)
+    a.send(cmd='board',order=['squeeze','quack','basement','velcro','banshee','lone','double','row','whirl','daydream','nightmare','moonreel','lantern']);m=a.meters(4);ok('all twelve at 32 samples',m[-1]['drops']==0,('load%',round(float(np.median([x['load'] for x in m])),1),'drops',m[-1]['drops']))
     s=a.do(cmd='device',buffer=64)
     def lp(d,w=.4):a.send(cmd='loop',do=d);return a.meters(w)[-1]['loop']
     x=lp('main',2);ok('loop records',x['st']==1 and x['pos']>1,x);x=lp('main',1);ok('loop plays',x['st']==2 and x['len']>1.5,x);x=lp('main',1);ok('loop layer',x['st']==3 and x['layers']==2);lp('main');x=lp('undo');ok('loop undo',x['layers']==1 and x['undo']==2);s=a.do(cmd='device',buffer=128);x=a.meters(.5)[-1]['loop'];ok('loop survives buffer change',x['st']==2 and x['len']>1.5,x);a.do(cmd='device',buffer=64);x=lp('stop',2);ok('loop stops',x['st']==4);x=lp('clear');ok('loop clears',x['st']==0 and x['len']==0)

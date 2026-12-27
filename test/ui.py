@@ -78,7 +78,7 @@ with sync_playwright() as p:
     for i in range(9):
         if g.locator('#rg-shelf button').count():g.locator('#rg-shelf button').first.click();pump(.2)
     ck('highlight cleared',g.locator('#rg-chain .over,#rg-chain .into,#rg-chain .drag').count()==0);tn=[x for x in B() if x!='row'][9];n0=E()['params'][tn+'.on'];g.keyboard.press('Alt+Digit0');pump(.3);ck('Alt+0 is pedal ten',E()['params'][tn+'.on']!=n0,tn);g.click('#rg-boff');pump(.3)
-    ck('all eleven fit',len(B())==12 and g.evaluate("[...document.querySelectorAll('.pds')].every(r=>r.scrollWidth<=r.clientWidth+1)"));shot('full')
+    ck('all twelve fit',len(B())==13 and g.evaluate("[...document.querySelectorAll('.pds')].every(r=>r.scrollWidth<=r.clientWidth+1)"));shot('full')
     # rotary cab
     g.keyboard.press('Control+5');ck('rotary controls hidden for other cabs',g.is_hidden('#rg-rot'));g.click('#rg-cabs button:text-is("Rotary speaker")');pump(.4);g.locator('#rg-rot').scroll_into_view_if_needed();ck('rotary controls',g.is_visible('#rg-rot') and g.inner_text('.seg3 .on')=='Slow');g.click('[data-r=fast]');pump(.2);ck('fast',E()['params']['rotary.fast']==1);shot('rotary')
     g.keyboard.press('Control+2');g.keyboard.press('F4');pump(.3);ck('F4 from Clips',E()['params']['rotary.fast']==0,g.inner_text('.rgtoast'));g.keyboard.press('Control+5');g.click('#rg-cabs button:text-is("4x12 closed back")');pump(.3)

@@ -1,7 +1,7 @@
 // Woodshed pedals. Included by dsp.h (needs Biquad, Reverb and db2lin). Every process() here is [audio]: no locks, no allocation.
 #pragma once
 namespace ws {
-enum Ped { PD_SQUEEZE, PD_QUACK, PD_BASEMENT, PD_VELCRO, PD_BANSHEE, PD_LONE, PD_DOUBLE, PD_WHIRL, PD_DAYDREAM, PD_NIGHTMARE, PD_LANTERN, PD_COUNT };
+enum Ped { PD_SQUEEZE, PD_QUACK, PD_BASEMENT, PD_VELCRO, PD_BANSHEE, PD_LONE, PD_DOUBLE, PD_WHIRL, PD_DAYDREAM, PD_NIGHTMARE, PD_LANTERN, PD_MOON, PD_COUNT };
 constexpr int PD_SLOTS = 12, PD_ROW = 14, PD_END = 15; // slot 0 is the (first) footswitch
 struct PedDef { const char* id; ParamInfo k[PD_SLOTS]; };
 #define K10(id, d) {id, 0, 10, d}
@@ -18,6 +18,7 @@ inline const PedDef kPeds[PD_COUNT] = {
   {"daydream", {{"daydream.on",0,1,0}, K10("daydream.time",5), K10("daydream.modify",5), K10("daydream.length",5), K10("daydream.speed",7.5f), K10("daydream.clock",10), K10("daydream.mix",5), {"daydream.on2",0,1,0}, {"daydream.wet",0,2,0}, {"daydream.loop",0,2,0}, K10("daydream.grit",0), NONE}},
   {"nightmare",{{"nightmare.on",0,1,0}, K10("nightmare.time",5), K10("nightmare.modify",5), K10("nightmare.length",5), K10("nightmare.speed",6), K10("nightmare.clock",10), K10("nightmare.mix",5), {"nightmare.on2",0,1,0}, {"nightmare.wet",0,2,0}, {"nightmare.loop",0,2,0}, K10("nightmare.grit",3), NONE}},
   {"lantern",  {{"lantern.on",0,1,1}, K10("lantern.decay",4), K10("lantern.predelay",2), K10("lantern.mix",2.5f), K10("lantern.bass",5), K10("lantern.treble",5), K10("lantern.mod",2), {"lantern.type",0,2,1}, {"lantern.voice",0,2,1}, NONE,NONE,NONE}},
+  {"moonreel", {{"moonreel.on",0,1,0}, {"moonreel.mode",0,11,5}, K10("moonreel.rate",4), K10("moonreel.repeats",4), K10("moonreel.echo",4.5f), K10("moonreel.reverb",4), K10("moonreel.bass",5), K10("moonreel.treble",5), K10("moonreel.age",3), NONE,NONE,NONE}},
 };
 #undef K10
 #undef NONE
@@ -118,19 +119,19 @@ public:
   std::atomic<uint64_t> want; uint64_t live; // up to 15 four-bit entries, left to right; PD_ROW marks where the second row starts. Every pedal runs before the amp
   static uint64_t pack(const std::vector<int>& o) { uint64_t r = ~0ull; for (size_t i = 0; i < o.size() && i < 15; i++) r = (r & ~(15ull << (4 * i))) | ((uint64_t)o[i] << (4 * i)); return r; }
   Board() : want(pack({PD_VELCRO, PD_BANSHEE, PD_LONE, PD_DOUBLE, PD_ROW, PD_DAYDREAM, PD_LANTERN})), live(want) {}
-  void setup(double s) { sr = s; sq.setup(s); qk.setup(s); ba.setup(s); ve.setup(s); bn.setup(s); lo.setup(s); db.setup(s); wh.setup(s); dd.setup(s, 0); nm.setup(s, 1); la.setup(s); live = want; for (auto& w : wet) w = 0; first = true; }
+  void setup(double s) { sr = s; sq.setup(s); qk.setup(s); ba.setup(s); ve.setup(s); bn.setup(s); lo.setup(s); db.setup(s); wh.setup(s); dd.setup(s, 0); nm.setup(s, 1); la.setup(s); mr.setup(s); live = want; for (auto& w : wet) w = 0; first = true; }
   // [audio] top row left to right, then the bottom row. 
   void run(float* x, int n, const std::atomic<float>* p, float* tmp) { float a = first ? 1.f : (float)(1 - std::exp(-n / (.015 * sr)));
     for (int i = 0; i < 15; i++) { int d = (int)(live >> (4 * i) & 15); if (d == PD_END) break; if (d >= PD_COUNT) continue;
-      float* v = val[d]; for (int k = 0; k < PD_SLOTS; k++) { float t = p[d * PD_SLOTS + k]; const ParamInfo& q = kPeds[d].k[k]; bool stepped = q.hi <= 2 && q.lo == 0; v[k] = stepped ? t : v[k] + (t - v[k]) * a; }
-      bool on = pedOn(d, v), dream = d == PD_DAYDREAM || d == PD_NIGHTMARE, tail = dream || d == PD_LANTERN; if (!on && wet[d] <= 0 && !dream) continue;
+      float* v = val[d]; for (int k = 0; k < PD_SLOTS; k++) { float t = p[d * PD_SLOTS + k]; const ParamInfo& q = kPeds[d].k[k]; bool stepped = (q.hi <= 2 && q.lo == 0) || q.hi == 11; v[k] = stepped ? t : v[k] + (t - v[k]) * a; }
+      bool on = pedOn(d, v), dream = d == PD_DAYDREAM || d == PD_NIGHTMARE, tail = dream || d == PD_LANTERN || d == PD_MOON; if (!on && wet[d] <= 0 && !dream) continue;
       std::memcpy(tmp, x, sizeof(float) * n); one(d, tmp, n, v); float st = (float)(1 / ((!on && tail ? 2.5 : .008) * sr)); // loops and reverbs fade out; stompboxes just switch
-      for (int j = 0; j < n; j++) { wet[d] = std::clamp(wet[d] + (on ? st : -st), 0.f, 1.f); x[j] += (tmp[j] - x[j]) * wet[d]; if (!std::isfinite(x[j])) x[j] = 0; } if (d == PD_LANTERN && wet[d] <= 0) la.rest(); }
+      for (int j = 0; j < n; j++) { wet[d] = std::clamp(wet[d] + (on ? st : -st), 0.f, 1.f); x[j] += (tmp[j] - x[j]) * wet[d]; if (!std::isfinite(x[j])) x[j] = 0; } if (wet[d] <= 0) { if (d == PD_LANTERN) la.rest(); else if (d == PD_MOON) mr.rest(); } }
     first = false; }
   // [audio] true while something that rings on is switched on: then the gate belongs before the pedals, so it can't cut their tails
-  bool rings(const std::atomic<float>* p) const { for (int i = 0; i < 15; i++) { int d = (int)(live >> (4 * i) & 15); if (d == PD_END) break; if (d < PD_DAYDREAM || d >= PD_COUNT) continue; if (p[d * PD_SLOTS] > .5f || (d != PD_LANTERN && p[d * PD_SLOTS + 7] > .5f) || wet[d] > 0) return true; } return false; }
+  bool rings(const std::atomic<float>* p) const { for (int i = 0; i < 15; i++) { int d = (int)(live >> (4 * i) & 15); if (d == PD_END) break; if (d < PD_DAYDREAM || d >= PD_COUNT) continue; if (p[d * PD_SLOTS] > .5f || (d < PD_LANTERN && p[d * PD_SLOTS + 7] > .5f) || wet[d] > 0) return true; } return false; }
 private:
-  double sr = 48000; bool first = true; float val[PD_COUNT][PD_SLOTS] = {}, wet[PD_COUNT] = {}; Squeeze sq; Quack qk; Basement ba; Velcro ve; Banshee bn; Lone lo; Double db; Whirl wh; Dream dd, nm; Lantern la;
-  void one(int d, float* x, int n, const float* v) { switch (d) { case PD_SQUEEZE: sq.process(x, n, v); break; case PD_QUACK: qk.process(x, n, v); break; case PD_BASEMENT: ba.process(x, n, v); break; case PD_VELCRO: ve.process(x, n, v); break; case PD_BANSHEE: bn.process(x, n, v); break; case PD_LONE: lo.process(x, n, v); break; case PD_DOUBLE: db.process(x, n, v); break; case PD_WHIRL: wh.process(x, n, v); break; case PD_DAYDREAM: dd.process(x, n, v); break; case PD_NIGHTMARE: nm.process(x, n, v); break; case PD_LANTERN: la.process(x, n, v); break; } }
+  double sr = 48000; bool first = true; float val[PD_COUNT][PD_SLOTS] = {}, wet[PD_COUNT] = {}; Squeeze sq; Quack qk; Basement ba; Velcro ve; Banshee bn; Lone lo; Double db; Whirl wh; Dream dd, nm; Lantern la; MoonReel mr;
+  void one(int d, float* x, int n, const float* v) { switch (d) { case PD_SQUEEZE: sq.process(x, n, v); break; case PD_QUACK: qk.process(x, n, v); break; case PD_BASEMENT: ba.process(x, n, v); break; case PD_VELCRO: ve.process(x, n, v); break; case PD_BANSHEE: bn.process(x, n, v); break; case PD_LONE: lo.process(x, n, v); break; case PD_DOUBLE: db.process(x, n, v); break; case PD_WHIRL: wh.process(x, n, v); break; case PD_DAYDREAM: dd.process(x, n, v); break; case PD_NIGHTMARE: nm.process(x, n, v); break; case PD_LANTERN: la.process(x, n, v); break; case PD_MOON: mr.process(x, n, v); break; } }
 };
 } // namespace ws
