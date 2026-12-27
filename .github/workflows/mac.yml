@@ -17,6 +17,7 @@ jobs:
           git clone -q --depth 1 -b 3.4.0 https://gitlab.com/libeigen/eigen.git ../deps/eigen
           git clone -q --depth 1 -b AudioUnitSDK-1.4.0 https://github.com/apple/AudioUnitSDK ../deps/AudioUnitSDK
       - name: Build
+        id: build
         run: ./build-mac.sh
       - name: Pretend audio interface
         continue-on-error: true
@@ -24,20 +25,22 @@ jobs:
       - name: Test the sound
         run: python3 test/mac.py
       - name: Check the Logic plugin with Apple's validator
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R "dist/Woodshed.app/Contents/Resources/Woodshed Rig.component" ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3
           auval -v aufx WRig Wdsd
           clang++ -std=c++20 -fobjc-arc test/mac/plugin.mm -o build/plugintest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/plugintest shots/plugin.png
       - name: Pictures of the app
-        if: always()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           mkdir -p shots
           for t in rig drums clips settings; do cp test/mac/$t.js shots/; ( dist/Woodshed.app/Contents/MacOS/Woodshed --try "$PWD/shots/$t.js" & p=$!; sleep 9; screencapture -x shots/$t-screen.png; for i in $(seq 40); do kill -0 $p 2>/dev/null || break; sleep 1; done; kill $p 2>/dev/null || true ); done
       - name: Pack
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           mkdir -p "out/Woodshed for Mac"; cp src/mac/README.txt "out/Woodshed for Mac/"; cp -R dist/Woodshed.app "out/Woodshed for Mac/"; ditto -c -k --keepParent "out/Woodshed for Mac" Woodshed-Mac.zip; ls -la Woodshed-Mac.zip
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with: { name: 'Woodshed-Mac-${{ matrix.mac }}', path: Woodshed-Mac.zip, compression-level: 0 }
       - uses: actions/upload-artifact@v4
         if: always()
