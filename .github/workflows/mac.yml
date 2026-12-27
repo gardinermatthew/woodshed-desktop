@@ -24,11 +24,13 @@ jobs:
         run: brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; system_profiler SPAudioDataType
       - name: Test the sound
         run: python3 test/mac.py
-      - name: Check the Logic plugin with Apple's validator
+      - name: Check the Logic plugins with Apple's validator
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R "dist/Woodshed.app/Contents/Resources/Woodshed Rig.component" ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3
+          mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R dist/Woodshed.app/Contents/Resources/*.component ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3
           auval -v aufx WRig Wdsd
+          auval -v aufx WVoc Wdsd
+          clang++ -std=c++20 -fobjc-arc test/mac/channel.mm -o build/vocaltest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/vocaltest shots/vocal.png
           clang++ -std=c++20 -fobjc-arc test/mac/plugin.mm -o build/plugintest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/plugintest shots/plugin.png
       - name: Pictures of the app
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

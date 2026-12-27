@@ -3,7 +3,7 @@
 The desktop version of [Woodshed](https://playwoodshed.app): the practice app, plus a guitar rig, a drummer and practice clips from links. For Windows (ASIO) and Mac (Core Audio).
 
 - `src/core.h` settings and commands, shared; `src/*.h` amps, pedals, looper, reverb, rotary speaker and drums, also shared
-- `src/main.cpp`, `src/asio_host.h`, `src/webview.h` Windows; `src/mac/` Mac, including `plugin.mm`, the rig as an Audio Unit for Logic Pro
+- `src/main.cpp`, `src/asio_host.h`, `src/webview.h` Windows; `src/mac/` Mac, including two Audio Units for Logic Pro: `plugin.mm`, the rig, and `channel.mm`, the vocal strip (its sound is `src/channel.h`)
 - `ui/` the screens, added to playwoodshed.app inside the app's own window
 - `art/` draws the pedals, amps and drums; `data/` amp captures, cabs and drum kits
 

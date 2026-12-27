@@ -1,4 +1,4 @@
-WOODSHED FOR MAC 0.12
+WOODSHED FOR MAC 0.13
 
 START
 1. Drag Woodshed into your Applications folder, then open it.
@@ -18,13 +18,22 @@ SOUND
 - Bluetooth headphones are too late to play guitar through. Use a cable.
 
 LOGIC PRO AND GARAGEBAND
-- In Woodshed, open the Woodshed menu at the top left of the screen and choose Add the Rig to Logic Pro. Then quit and reopen Logic.
+- In Woodshed, open the Woodshed menu at the top left of the screen and choose Add Plug-ins to Logic Pro. That adds two: Woodshed Rig for guitar and Woodshed Vocal for voices. Then quit and reopen Logic.
 - On a guitar track, click an empty Audio FX slot > Audio Units > Woodshed > Woodshed Rig.
 - You get the pedalboard, amp, cab, delay and tuner. Settings are saved with the song, and the knobs can be automated.
 - Drums, the looper, clips and recording stay in the app. Presets you saved in the app show up in the plugin; to save new ones there, use Logic's own preset menu.
 - Turn on the track's Input Monitoring to hear yourself, and set Logic's I/O buffer to 128 or lower.
 - Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
-- When you update Woodshed, open it once and it updates the plugin too.
+- When you update Woodshed, open it once and it updates the plug-ins too.
+
+WOODSHED VOCAL (new in 0.13, for Logic Pro and GarageBand)
+- A tube preamp, opto compressor and four-band EQ in one strip, for voices, bass and acoustic guitar. In Logic: Audio FX > Audio Units > Woodshed > Woodshed Vocal.
+- Start with one of the Starting points, then set Gain so the meter sits around 0 on loud words. Switch the meter to Squeeze and turn Threshold down until it reads 3 to 6 dB.
+- Input changes the color: Line is cleanest, Mic adds a transformer that thickens deep notes, Instrument is for bass and guitar and sounds like Line.
+- Mids to sidechain turns the two mid bands into the compressor's steering wheel. "Tame the S's" is set up that way.
+- Drag a knob up or down (hold Shift for fine moves), double-click to reset it, or click its value and type.
+- It's our own model, built from the published figures of the Avalon VT-737sp and not measured from a real one. Avalon has nothing to do with this app.
+- It adds under a millisecond of delay, which Logic lines up by itself.
 
 DRUMS AND TOOLS TOGETHER (new in 0.12)
 - Metronome, Scales and Changes share one tempo with the drums. Change it in either place and the other follows.
