@@ -63,7 +63,7 @@ AUSDK_COMPONENT_ENTRY(ausdk::AUBaseFactory, WoodshedVocal)
   _web = [[WKWebView alloc] initWithFrame:self.bounds configuration:c]; _web.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable; _web.navigationDelegate = self; [self addSubview:_web]; [_web loadHTMLString:file(@"channel.html") baseURL:nil];
   WoodshedVocalView7C31* __weak me = self; _clock = [NSTimer timerWithTimeInterval:.05 repeats:YES block:^(NSTimer* t) { WoodshedVocalView7C31* v = me; if (!v) { [t invalidate]; return; } if (v.unit && v.window) v.unit->tick(); }]; [NSRunLoop.mainRunLoop addTimer:_clock forMode:NSRunLoopCommonModes]; return self; }
 - (void)dealloc { [_clock invalidate]; }
-- (void)post:(const json&)j { [_web evaluateJavaScript:ns("window.__wsIn&&window.__wsIn(" + nlohmann::json(j).dump(-1, ' ', true, nlohmann::json::error_handler_t::replace) + ")") completionHandler:nil]; }
+- (void)post:(const json&)j { [_web evaluateJavaScript:ns("window.__wsIn&&window.__wsIn(" + json(j.dump(-1, ' ', false, json::error_handler_t::replace)).dump(-1, ' ', true, nlohmann::json::error_handler_t::replace) + ")") completionHandler:nil]; }
 - (void)userContentController:(WKUserContentController*)c didReceiveScriptMessage:(WKScriptMessage*)m { if (_unit && m.frameInfo.isMainFrame && [m.body isKindOfClass:NSString.class]) _unit->fromPage(((NSString*)m.body).UTF8String ?: ""); }
 - (void)webView:(WKWebView*)w decidePolicyForNavigationAction:(WKNavigationAction*)a decisionHandler:(void (^)(WKNavigationActionPolicy))ok { ok([a.request.URL.scheme isEqualToString:@"about"] ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel); } // this page never goes anywhere
 @end

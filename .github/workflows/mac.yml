@@ -30,8 +30,8 @@ jobs:
           mkdir -p ~/Library/Audio/Plug-Ins/Components; cp -R dist/Woodshed.app/Contents/Resources/*.component ~/Library/Audio/Plug-Ins/Components/; killall -9 AudioComponentRegistrar || true; sleep 3
           auval -v aufx WRig Wdsd
           auval -v aufx WVoc Wdsd
-          clang++ -std=c++20 -fobjc-arc test/mac/channel.mm -o build/vocaltest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/vocaltest shots/vocal.png
-          clang++ -std=c++20 -fobjc-arc test/mac/plugin.mm -o build/plugintest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/plugintest shots/plugin.png
+          clang++ -std=c++20 -fobjc-arc test/mac/channel.mm -o build/vocaltest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; bad=0; ./build/vocaltest shots/vocal.png || bad=1
+          clang++ -std=c++20 -fobjc-arc test/mac/plugin.mm -o build/plugintest -framework Cocoa -framework AudioToolbox -framework CoreAudioKit; mkdir -p shots; ./build/plugintest shots/plugin.png || bad=1; exit $bad
       - name: Pictures of the app
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |

@@ -27,9 +27,9 @@ drums();m=a.meters(3);ok('drums sound',max((x['out'] for x in m),default=-100)>-
 bh=[d for d in s['drivers'] if d.startswith('BlackHole')]
 if bh:
     s=a.do(cmd='device',driver=bh[0]);ok('one box, both ways',s['on'] and s['driver']==bh[0],(s['driver'],s['sr'],s['inMs'],s['outMs'],s['inputs'],s['err']))
-    a.send(cmd='amp',kind='none');a.send(cmd='set',id='level',v=-20)
-    drums();m=a.meters(3);ok('sound comes back in through the input',max(x['in'] for x in m)>-60,('in',max(x['in'] for x in m),'out',max(x['out'] for x in m)));a.send(cmd='drums.stop');a.send(cmd='amp',kind='crunch')
-    for b in(32,64,256):s=a.do(cmd='device',buffer=b);m=a.meters(2);ok(f'buffer {b}',s['on'] and s['buffer']==b,('load% middle',sorted(x['load'] for x in m)[len(m)//2],'top',max(x['load'] for x in m),'drops',m[-1]['drops']))
+    a.do(cmd='amp',kind='none');a.send(cmd='set',id='level',v=-20)
+    drums();m=a.meters(3);ok('sound comes back in through the input',max(x['in'] for x in m)>-60,('in',max(x['in'] for x in m),'out',max(x['out'] for x in m)));a.send(cmd='drums.stop');a.do(cmd='amp',kind='crunch');time.sleep(1)
+    for b in(32,64,256):s=a.do(lambda x:x['ev']=='state' and x['buffer']==b,cmd='device',buffer=b);m=a.meters(2);ok(f'buffer {b}',s['on'] and s['buffer']==b,('load% middle',sorted(x['load'] for x in m)[len(m)//2],'top',max(x['load'] for x in m),'drops',m[-1]['drops']))
     for p in('squeeze','quack','basement','velcro','banshee','lone','double','whirl','daydream','nightmare','moonreel','lantern'):a.send(cmd='set',id=p+'.on',v=1)
     a.send(cmd='board',order=['squeeze','quack','basement','velcro','banshee','lone','double','row','whirl','daydream','nightmare','moonreel','lantern']);m=a.meters(3);print('all twelve pedals: load%',sorted(x['load'] for x in m)[len(m)//2])
     a.do(cmd='rec',on=True);time.sleep(2);r=a.do(lambda x:x['ev']=='msg',cmd='rec',on=False);ok('recording',r['text'].startswith('Saved to'),r['text'])
