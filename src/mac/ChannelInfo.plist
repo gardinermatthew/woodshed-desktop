@@ -5,7 +5,7 @@
 <key>CFBundleExecutable</key><string>WoodshedVocal</string>
 <key>CFBundleIdentifier</key><string>app.playwoodshed.vocal</string>
 <key>CFBundlePackageType</key><string>BNDL</string>
-<key>CFBundleShortVersionString</key><string>0.14.2</string>
+<key>CFBundleShortVersionString</key><string>0.16</string>
 <key>CFBundleVersion</key><string>16</string>
 <key>LSMinimumSystemVersion</key><string>11.3</string>
 <key>NSHighResolutionCapable</key><true/>

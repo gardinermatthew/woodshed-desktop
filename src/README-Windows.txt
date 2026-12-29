@@ -1,4 +1,4 @@
-WOODSHED FOR WINDOWS 0.14.2
+WOODSHED FOR WINDOWS 0.16
 
 START
 1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
@@ -16,7 +16,7 @@ CLIPS FROM A LINK
 - Changing the key, the waveform, and key and chord detection need a video file.
 - Sound from clips comes out of your Windows sound output, so make the Volt that output to hear it with your guitar.
 
-DRUMS (Ctrl+6, or the Drums button in the bar)
+DRUMS (Ctrl+7, or the Drums button in the bar)
 - Grooves: pick a kit and one of 100 grooves. Feel, fills, swing and added percussion change how it's played. Changes land on the next bar.
 - Song: line up sections (intro, verse, chorus...), each with its own groove, feel, length and fill. Drag to reorder. Double-click a section to play from it.
 - Make a beat: draw your own on a grid, or start from a groove and change it. Saved beats show up in Grooves and in the song builder.
@@ -24,7 +24,7 @@ DRUMS (Ctrl+6, or the Drums button in the bar)
 - While drums play, the looper starts and stops on the next bar, so loops are always whole bars. Drums are never recorded into a loop, but they are in your F9 recordings (the dry guitar file stays guitar only).
 - Drums play through the Volt, so the rig has to be on.
 
-VOCAL (new in 0.13: Ctrl+7)
+VOCAL (new in 0.13: Ctrl+8)
 - Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.
 - Turn mic on, and pick the input it's plugged into. With two inputs, keep the guitar in one and the mic in the other. With one, the guitar rig goes quiet while the mic is on.
 - Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
@@ -36,11 +36,27 @@ VOCAL (new in 0.13: Ctrl+7)
 - It's our own model, built from the published figures of the Avalon VT-737sp and not measured from a real one. Avalon has nothing to do with this app.
 
 DRUMS AND TOOLS TOGETHER
-- Metronome, Scales and Changes share one tempo with the drums. Change it in either place and the other follows.
-- Start a tool while the drums play and it waits for the next bar, then stays locked to them. Its button pulses while it waits. It works the other way too: drums started under a running tool come in on its next bar.
+- Metronome, Scales and the Band share one tempo with the drums. Change it in either place and the other follows.
+- Start a tool while the drums play and it waits for the next bar, then stays locked to them. It works the other way too: drums started under a running tool come in on its next bar.
 - Play scale now follows the tempo, in the note value closest to its old speed. The metronome's beats per bar follow the drums as well.
-- Changes is always 4/4. With drums in another time signature it stays on the beat, but not on the bar.
-- Match drums, at the top of each tool, turns this off and on. If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
+- If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
+
+NEW IN 0.16
+- Band: a new screen with drums, bass, keys and guitar. Pick who's playing, press Play, and change anything while it runs. There are 22 ready-made styles, and you can save your own.
+- Each player has a sound, a part, a feel, fills and tone. Keys: grand, upright, Rhodes, Wurlitzer, 80s electric grand, organ and soft pad. Bass: fingered, round, bright jazz, upright and synth. Guitar: acoustic, clean, hollow body and crunch.
+- A style also sets the groove and kit on the Drums screen. The bass follows the kick, including a feel or swing you've changed there.
+- Changes is now Band > Chords, where you also record a loop. Bass and drums can play along with your loop.
+- Screens moved up one shortcut to make room: Band is Ctrl+4, Tools Ctrl+5, Rig Ctrl+6, Drums Ctrl+7, Vocal Ctrl+8.
+
+NEW IN 0.15
+- Piano: in Tools > Changes, set Sound to Piano or Piano + pad. It starts on held chords, so there's room to play over it. There are six new progressions too, and a chord volume.
+- Drums, Chords and Click buttons at the top of the tools play together in any mix, from any tool, on one tempo. Anything you add comes in on the next bar.
+- Changes now follows the drums' time signature, so 3/4 and 7/8 line up on the bar. Chords and clicks swing with shuffle grooves.
+- Fills can follow the chords (Drums > Fill every > With the chords): a 12-bar blues gets its fill in bar 12.
+- Guitar chords used to land about 50 ms late. Now they're on the beat.
+- A loop you record in Changes stays with the drums, and can be recorded over them.
+- Match drums is gone: the tools and drums always share a tempo. Line up by ear is still there while the drums play.
+- New logo.
 
 NEW IN 0.14.1
 - The amp's power switch now works like a real one: off is silent. It used to send your bare guitar through the cab. For pedals straight into the cab, choose No amp in the amp list.
@@ -75,7 +91,7 @@ LOOPER (Campfire, under the pedalboard)
 
 SHORTCUTS
 - Alt+1 to 9 (and 0 for the tenth) steps on that pedal from any screen; add Shift for its second switch
-- Ctrl+1 to 9 screens, F8 tuner, F9 record, F11 full screen
+- Ctrl+1 to 9 (and 0 for the tenth) screens, F8 tuner, F9 record, F11 full screen
 - With a clip open: Space play, arrows move and change speed, A / B / L loop
 
 SETUP TIPS

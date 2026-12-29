@@ -1,4 +1,4 @@
-WOODSHED FOR MAC 0.14.2
+WOODSHED FOR MAC 0.16
 
 START
 1. Drag Woodshed into your Applications folder, then open it.
@@ -26,6 +26,23 @@ LOGIC PRO AND GARAGEBAND
 - Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
 - When you update Woodshed, open it once and it updates the plug-ins too.
 
+NEW IN 0.16
+- Band: a new screen with drums, bass, keys and guitar. Pick who's playing, press Play, and change anything while it runs. There are 22 ready-made styles, and you can save your own.
+- Each player has a sound, a part, a feel, fills and tone. Keys: grand, upright, Rhodes, Wurlitzer, 80s electric grand, organ and soft pad. Bass: fingered, round, bright jazz, upright and synth. Guitar: acoustic, clean, hollow body and crunch.
+- A style also sets the groove and kit on the Drums screen. The bass follows the kick, including a feel or swing you've changed there.
+- Changes is now Band > Chords, where you also record a loop. Bass and drums can play along with your loop.
+- Screens moved up one shortcut to make room: Band is Command+4, Tools Command+5, Rig Command+6, Drums Command+7, Vocal Command+8.
+
+NEW IN 0.15
+- Piano: in Tools > Changes, set Sound to Piano or Piano + pad. It starts on held chords, so there's room to play over it. There are six new progressions too, and a chord volume.
+- Drums, Chords and Click buttons at the top of the tools play together in any mix, from any tool, on one tempo. Anything you add comes in on the next bar.
+- Changes now follows the drums' time signature, so 3/4 and 7/8 line up on the bar. Chords and clicks swing with shuffle grooves.
+- Fills can follow the chords (Drums > Fill every > With the chords): a 12-bar blues gets its fill in bar 12.
+- Guitar chords used to land about 50 ms late. Now they're on the beat.
+- A loop you record in Changes stays with the drums, and can be recorded over them.
+- Match drums is gone: the tools and drums always share a tempo. Line up by ear is still there while the drums play.
+- New logo.
+
 NEW IN 0.14.1
 - The amp's power switch now works like a real one: off is silent. It used to send your bare guitar through the cab. For pedals straight into the cab, choose No amp in the amp list.
 - Clean has more body and less glare, and is about as loud as the other amps.
@@ -35,7 +52,7 @@ MOON REEL (new in 0.14, in the app and in Woodshed Rig)
 - A tape echo pedal with three playback heads and a built-in spring reverb. Pick heads and reverb on its label. Rate sets the echo time (head 1, 69 to 177 ms; heads 2 and 3 land later), and turning it bends the pitch like real tape. Past about 8.5, Repeats starts to build on itself, so mind the volume. Tape age makes the echoes darker, wobblier and rougher.
   It's our own model, built from the published figures of the Roland RE-201 Space Echo and not measured from a real one. Roland has nothing to do with this app.
 
-VOCAL (new in 0.13: Command+7)
+VOCAL (new in 0.13: Command+8)
 - Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.
 - Turn mic on, and pick the input it's plugged into. With two inputs, keep the guitar in one and the mic in the other. With one, the guitar rig goes quiet while the mic is on.
 - Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
@@ -53,14 +70,13 @@ WOODSHED VOCAL (new in 0.13, for Logic Pro and GarageBand)
 - It adds under a millisecond of delay, which Logic lines up by itself.
 
 DRUMS AND TOOLS TOGETHER (new in 0.12)
-- Metronome, Scales and Changes share one tempo with the drums. Change it in either place and the other follows.
-- Start a tool while the drums play and it waits for the next bar, then stays locked to them. Its button pulses while it waits. It works the other way too: drums started under a running tool come in on its next bar.
+- Metronome, Scales and the Band share one tempo with the drums. Change it in either place and the other follows.
+- Start a tool while the drums play and it waits for the next bar, then stays locked to them. It works the other way too: drums started under a running tool come in on its next bar.
 - Play scale now follows the tempo, in the note value closest to its old speed. The metronome's beats per bar follow the drums as well.
-- Changes is always 4/4. With drums in another time signature it stays on the beat, but not on the bar.
-- Match drums, at the top of each tool, turns this off and on. If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
+- If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
 
 SHORTCUTS (also in the Play menu)
-- Command+1 to 9 screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
+- Command+1 to 9 (and 0 for the tenth) screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
 - Command+D drums, Shift+Command+D fill. Command+L loop, Command+. stop it, Shift+Command+L undo a layer
 - Command+T tuner, Shift+Command+R record, Command+E rotary slow or fast, Control+Command+F full screen
 - With a clip open: Space play, arrows move and change speed, A / B / L loop

@@ -31,9 +31,14 @@ with sync_playwright() as p:
         ck('fits: '+n,not ov and not cl);g.screenshot(path=O+n+'.png')
     g.goto('https://playwoodshed.app/');pump()
     g.click('#rg-pw');pump(1);ck('power from bar',g.inner_text('#rg-st')=='Universal Audio Volt',g.inner_text('#rg-lat'))
-    for i,(n,s) in enumerate([('workout','#workout'),('clips','#library'),('ear','#ear'),('tools','#tools'),('rig','#rig'),('drums','#drums'),('vocal','#vocal'),('notes','#notepad'),('settings','#settings')]):
-        g.keyboard.press(f'Control+{i+1}');pump(.2);vis=[x for x in('#workout','#library','#ear','#tools','#rig','#drums','#vocal','#notepad','#settings') if g.is_visible(x)];ck(f'Ctrl+{i+1}',vis==[s],vis);shot(n)
+    for i,(n,s) in enumerate([('workout','#workout'),('clips','#library'),('ear','#ear'),('band','#bandv'),('tools','#tools'),('rig','#rig'),('drums','#drums'),('vocal','#vocal'),('notes','#notepad'),('settings','#settings')]):
+        g.keyboard.press(f'Control+{(i+1)%10}');pump(.2);vis=[x for x in('#workout','#library','#ear','#bandv','#tools','#rig','#drums','#vocal','#notepad','#settings') if g.is_visible(x)];ck(f'Ctrl+{i+1}',vis==[s],vis);shot(n)
+    g.keyboard.press('Control+5')
     g.keyboard.press('Control+4')
+    for t in g.locator('#bt-tabs button').all():
+        n=t.inner_text()
+        if n!='Drums':t.click();shot('band_'+n.lower())
+    g.click('#bt-tabs button:text-is("Drums")');ck('Band > Drums opens the Drums screen',g.is_visible('#drums') and not g.is_visible('#bandv'));g.keyboard.press('Control+5')
     for t in g.locator('#t-tabs button').all():
         n=t.inner_text();t.click();shot('tool_'+n.replace(' ','').lower())
     # amp from the bar while elsewhere
@@ -45,12 +50,12 @@ with sync_playwright() as p:
     g.keyboard.press('F9');pump(1);ck('record F9',g.inner_text('#rg-rl')=='Stop');g.keyboard.press('F9');pump(1);ck('saved toast',g.inner_text('.rgtoast').startswith('Saved to'))
     g.keyboard.press('F11');ck('F11 sent',any(x['cmd']=='fullscreen' for x in sent));ck('title bar colour sent',[x for x in sent if x['cmd']=='theme'][-1:])
     # presets
-    g.keyboard.press('Control+5');g.click('#rg-pn');g.fill('#rg-pi','Slow blues');g.click('#rg-pk');pump();ck('preset',g.input_value('#rg-ps')=='Slow blues')
+    g.keyboard.press('Control+6');g.click('#rg-pn');g.fill('#rg-pi','Slow blues');g.click('#rg-pk');pump();ck('preset',g.input_value('#rg-ps')=='Slow blues')
     k=g.locator('#rig .kn[aria-label="Drive"]');k.scroll_into_view_if_needed();bx=k.bounding_box();g.mouse.move(bx['x']+bx['width']/2,bx['y']+20);g.mouse.down();g.mouse.move(bx['x']+bx['width']/2,bx['y']-30,steps=5);g.mouse.up();pump();ck('knob drag',float(k.get_attribute('aria-valuenow'))>6,k.get_attribute('aria-valuenow'))
     # pedalboard
     B=lambda:g.evaluate("[...document.querySelectorAll('#rg-chain .pds')].map(r=>[...r.querySelectorAll('.pd')].map(x=>x.dataset.id)).reduce((a,b)=>[...a,'row',...b])")
     def E():a.send(cmd='hello');pump(.4);return [x for x in a.ev if x['ev']=='state'][-1]
-    g.keyboard.press('Control+5');g.evaluate('scrollTo(0,0)');g.click('[data-id=lone] .fs');pump(.3);ck('footswitch',E()['params']['lone.on']==1 and g.locator('[data-id=lone] .led.on').count()==1)
+    g.keyboard.press('Control+6');g.evaluate('scrollTo(0,0)');g.click('[data-id=lone] .fs');pump(.3);ck('footswitch',E()['params']['lone.on']==1 and g.locator('[data-id=lone] .led.on').count()==1)
     g.screenshot(path=O+'board.png')
     def drag(src,dst,right=False):
         low=H-76;g.evaluate('scrollTo(0,0)');pump(.1);q=g.locator(src).bounding_box()
@@ -72,16 +77,16 @@ with sync_playwright() as p:
     g.select_option('[data-id=lantern] [data-m=type]','2');pump(.3);vo=lambda:g.locator('[data-id=lantern] [data-m=voice] option').all_inner_texts();ck('reverb types and voices',E()['params']['lantern.type']==2 and vo()==['Room','Small','Large'],vo());g.select_option('[data-id=lantern] [data-m=type]','0');pump(.2);ck('spring voices',vo()==['Bright','Smooth','Deep']);ck('pictures loaded',g.evaluate("""async()=>{const s=getComputedStyle(document.documentElement);let n=0;for(const k of['squeeze','quack','basement','velcro','banshee','lone','double','whirl','daydream','lantern','nightmare','looper','amp_clean','amp_crunch','amp_lead','amp_file','cab_cab112','cab_cab212','cab_cab412','cab_rotary','cab_file','foot','led','k_black','k_cream','k_alu','k_red','k_amp','horn','drum','patch','carpet']){const m=s.getPropertyValue('--a-'+k).match(/url\\(\"?(.*?)\"?\\)/);if(!m)continue;const i=new Image;i.src=m[1];await i.decode();n+=i.width>10}return n}""")==32);ck('input knobs in the bar',g.locator('#rigbar .kn[aria-label="Trim"]').is_visible() and g.locator('#rigbar .kn[aria-label="Gate"]').is_visible());ck('no reverb panel',g.locator('#rig .grid h3:text-is("Reverb")').count()==0)
     g.select_option('[data-id=daydream] [data-m=loop]','1');pump(.3);ck('mode menu',E()['params']['daydream.loop']==1)
     g.click('#rg-add');shot('shelf');drag('#rg-shelf [data-id=whirl]',pd('daydream'));ck('drag off the shelf',B()[-3:]==['whirl','daydream','lantern'],B());g.click('#rg-shelf button:has-text("Night Terror")');pump(.8);ck('add from shelf',B()[-1]=='nightmare');g.locator('[data-id=nightmare] .fs').nth(1).click();pump(.3);ck('second footswitch',E()['params']['nightmare.on2']==1);g.wait_for_timeout(500);shot('board_end')
-    g.keyboard.press('Control+4');n0=E()['params'][B()[0]+'.on'];g.keyboard.press('Alt+Digit1');pump(.4);ck('Alt+1 from another screen',E()['params'][B()[0]+'.on']!=n0,g.inner_text('.rgtoast'))
-    g.keyboard.press('Control+5');g.click('#rg-boff');pump(.4);ck('all off',not any(v for k2,v in E()['params'].items() if k2.endswith(('.on','.on2'))))
+    g.keyboard.press('Control+5');n0=E()['params'][B()[0]+'.on'];g.keyboard.press('Alt+Digit1');pump(.4);ck('Alt+1 from another screen',E()['params'][B()[0]+'.on']!=n0,g.inner_text('.rgtoast'))
+    g.keyboard.press('Control+6');g.click('#rg-boff');pump(.4);ck('all off',not any(v for k2,v in E()['params'].items() if k2.endswith(('.on','.on2'))))
     g.locator('[data-id=nightmare] .fs').first.hover();g.click('[data-id=nightmare] [data-a=x]');pump(.4);ck('take off board','nightmare' not in E()['board'])
     for i in range(9):
         if g.locator('#rg-shelf button').count():g.locator('#rg-shelf button').first.click();pump(.2)
     ck('highlight cleared',g.locator('#rg-chain .over,#rg-chain .into,#rg-chain .drag').count()==0);tn=[x for x in B() if x!='row'][9];n0=E()['params'][tn+'.on'];g.keyboard.press('Alt+Digit0');pump(.3);ck('Alt+0 is pedal ten',E()['params'][tn+'.on']!=n0,tn);g.click('#rg-boff');pump(.3)
     ck('all twelve fit',len(B())==13 and g.evaluate("[...document.querySelectorAll('.pds')].every(r=>r.scrollWidth<=r.clientWidth+1)"));shot('full')
     # rotary cab
-    g.keyboard.press('Control+5');ck('rotary controls hidden for other cabs',g.is_hidden('#rg-rot'));g.click('#rg-cabs button:text-is("Rotary speaker")');pump(.4);g.locator('#rg-rot').scroll_into_view_if_needed();ck('rotary controls',g.is_visible('#rg-rot') and g.inner_text('.seg3 .on')=='Slow');g.click('[data-r=fast]');pump(.2);ck('fast',E()['params']['rotary.fast']==1);shot('rotary')
-    g.keyboard.press('Control+2');g.keyboard.press('F4');pump(.3);ck('F4 from Clips',E()['params']['rotary.fast']==0,g.inner_text('.rgtoast'));g.keyboard.press('Control+5');g.click('#rg-cabs button:text-is("4x12 closed back")');pump(.3)
+    g.keyboard.press('Control+6');ck('rotary controls hidden for other cabs',g.is_hidden('#rg-rot'));g.click('#rg-cabs button:text-is("Rotary speaker")');pump(.4);g.locator('#rg-rot').scroll_into_view_if_needed();ck('rotary controls',g.is_visible('#rg-rot') and g.inner_text('.seg3 .on')=='Slow');g.click('[data-r=fast]');pump(.2);ck('fast',E()['params']['rotary.fast']==1);shot('rotary')
+    g.keyboard.press('Control+2');g.keyboard.press('F4');pump(.3);ck('F4 from Clips',E()['params']['rotary.fast']==0,g.inner_text('.rgtoast'));g.keyboard.press('Control+6');g.click('#rg-cabs button:text-is("4x12 closed back")');pump(.3)
     def part(sel,n):g.locator(sel).scroll_into_view_if_needed();pump(1.2);g.evaluate("s=>{const b=document.getElementById('rigbar');b.style.visibility='hidden';document.querySelector('.rgtoast').style.visibility='hidden'}",sel);g.locator(sel).screenshot(path=O+n+'.png');g.evaluate("()=>{document.getElementById('rigbar').style.visibility='';document.querySelector('.rgtoast').style.visibility=''}")
     for k,cb in(('Clean','1x12 open back'),('Edge','2x12'),('Crunch','2x12'),('Lead','4x12 closed back')):
         g.click(f'#rg-amps button:text-is("{k}")');g.click(f'#rg-cabs button:text-is("{cb}")');pump(.3);part('.rgstage','stage_'+k)
@@ -94,11 +99,11 @@ with sync_playwright() as p:
    
     f=g.locator('.lp [data-l=main]');f.scroll_into_view_if_needed();f.click();pump(1);f.click();pump(.5);part('.lpw','loopbox');g.click('.lp [data-l=clear]');pump(.4)
     # looper (Campfire)
-    M=lambda:[x for x in a.ev if x['ev']=='meter'][-1]['loop'];g.keyboard.press('Control+5');pump(.2)
+    M=lambda:[x for x in a.ev if x['ev']=='meter'][-1]['loop'];g.keyboard.press('Control+6');pump(.2)
     f=g.locator('.lp [data-l=main]');f.scroll_into_view_if_needed();f.click();pump(1.5);ck('loop footswitch records once',M()['st']==1,g.inner_text('#rg-ls1'));f.click();pump(.6);ck('loop plays',M()['st']==2,g.inner_text('#rg-ls2'));g.keyboard.press('Control+2');g.keyboard.press('F6');pump(.5);ck('F6 adds a layer from Clips',M()['st']==3 and g.inner_text('#rg-lb').strip()=='Done');g.click('#rg-lb');pump(.4);ck('bar button',M()['st']==2)
-    g.keyboard.press('Control+5');g.evaluate('scrollTo(0,0)');shot('looper');g.click('#rg-lu');pump(.4);ck('undo becomes redo',g.inner_text('#rg-lu')=='Redo');g.click('[data-lo=half]');pump(.4);ck('no layers at half speed',g.locator('.lp [data-l=main]').is_disabled());g.click('[data-lo=half]');g.keyboard.press('F7');pump(1.6);ck('F7 stops',M()['st']==4);g.click('.lp [data-l=clear]');pump(.4);ck('clear',M()['st']==0)
+    g.keyboard.press('Control+6');g.evaluate('scrollTo(0,0)');shot('looper');g.click('#rg-lu');pump(.4);ck('undo becomes redo',g.inner_text('#rg-lu')=='Redo');g.click('[data-lo=half]');pump(.4);ck('no layers at half speed',g.locator('.lp [data-l=main]').is_disabled());g.click('[data-lo=half]');g.keyboard.press('F7');pump(1.6);ck('F7 stops',M()['st']==4);g.click('.lp [data-l=clear]');pump(.4);ck('clear',M()['st']==0)
     # notes: switch between two without a back button
-    g.keyboard.press('Control+8');g.click('#np-new');g.fill('#np-text','Bends\nWork on the G string');g.wait_for_timeout(600);g.click('#np-new');g.fill('#np-text','Songs to learn');g.wait_for_timeout(600);g.locator('.np-item',has_text='Bends').click();ck('notes side by side',g.input_value('#np-text').startswith('Bends') and g.is_visible('#np-items'));shot('note_open')
+    g.keyboard.press('Control+9');g.click('#np-new');g.fill('#np-text','Bends\nWork on the G string');g.wait_for_timeout(600);g.click('#np-new');g.fill('#np-text','Songs to learn');g.wait_for_timeout(600);g.locator('.np-item',has_text='Bends').click();ck('notes side by side',g.input_value('#np-text').startswith('Bends') and g.is_visible('#np-items'));shot('note_open')
     # drop a clip
     d=base64.b64encode(open('/tmp/Blues_lick.webm','rb').read()).decode()
     g.evaluate("""d=>{const u=Uint8Array.from(atob(d),c=>c.charCodeAt(0)),t=new DataTransfer();t.items.add(new File([u],'Blues lick.webm',{type:'video/webm'}));for(const n of['dragenter','dragover','drop'])document.body.dispatchEvent(new DragEvent(n,{bubbles:true,cancelable:true,dataTransfer:t}))}""",d)
