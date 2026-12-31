@@ -7,7 +7,7 @@ mkdir -p build/eig; ln -sfn /usr/include/eigen3/Eigen build/eig/Eigen; ln -sfn /
 j=(); for f in $N/NAM/*.cpp $N/NAM/*/*.cpp; do o=build/nam_$(echo "${f#$N/}" | tr / _).o; [ -f $o ] || j+=("$CXX $F $A -c $f -o $o"); done
 j+=("$CXX $F $A -Wall -Wno-unknown-pragmas -Wno-misleading-indentation -c src/main.cpp -o build/main.o" "$CXX $F -c src/boot.cpp -o build/boot.o" "${CXX/g++/gcc} -O2 -w -DSTB_VORBIS_NO_STDIO -DSTB_VORBIS_NO_PUSHDATA_API -c third_party/stb_vorbis.c -o build/stb_vorbis.o")
 printf '%s\0' "${j[@]}" | xargs -0 -P"$(nproc)" -I{} sh -c '{}'
-cat ui/desk.js ui/grooves.js ui/sync.js ui/drums.js ui/vocal.js ui/links.js ui/rig.js ui/bridge.js > build/app.js; python3 art/pack.py; python3 ui/channel.py # pictures are made by art/pedals.py and art/gear.py
+cat ui/desk.js ui/grooves.js ui/sync.js ui/band.js ui/drums.js ui/vocal.js ui/links.js ui/rig.js ui/bridge.js > build/app.js; python3 art/pack.py; python3 ui/channel.py # pictures are made by art/pedals.py and art/gear.py
 (cd src && x86_64-w64-mingw32-windres app.rc -O coff -o ../build/res.o)
 $CXX -municode -mwindows -static -s -o dist/Woodshed.exe build/*.o -lole32 -loleaut32 -luuid -lcomdlg32 -lshell32 -ladvapi32 -ldwmapi -lwinmm -lgdi32 -luser32
 cp third_party/WebView2Loader.dll dist/; ls -la dist

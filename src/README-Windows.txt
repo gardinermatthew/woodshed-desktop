@@ -1,4 +1,4 @@
-WOODSHED FOR WINDOWS 0.16
+WOODSHED FOR WINDOWS 0.17
 
 START
 1. Install the Volt's Windows driver from Universal Audio's UA Connect app, and plug the Volt in.
@@ -16,7 +16,7 @@ CLIPS FROM A LINK
 - Changing the key, the waveform, and key and chord detection need a video file.
 - Sound from clips comes out of your Windows sound output, so make the Volt that output to hear it with your guitar.
 
-DRUMS (Ctrl+7, or the Drums button in the bar)
+DRUMS (in Band, or the Drums button in the bar)
 - Grooves: pick a kit and one of 100 grooves. Feel, fills, swing and added percussion change how it's played. Changes land on the next bar.
 - Song: line up sections (intro, verse, chorus...), each with its own groove, feel, length and fill. Drag to reorder. Double-click a section to play from it.
 - Make a beat: draw your own on a grid, or start from a groove and change it. Saved beats show up in Grooves and in the song builder.
@@ -24,7 +24,7 @@ DRUMS (Ctrl+7, or the Drums button in the bar)
 - While drums play, the looper starts and stops on the next bar, so loops are always whole bars. Drums are never recorded into a loop, but they are in your F9 recordings (the dry guitar file stays guitar only).
 - Drums play through the Volt, so the rig has to be on.
 
-VOCAL (new in 0.13: Ctrl+8)
+VOCAL (new in 0.13: Ctrl+7)
 - Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.
 - Turn mic on, and pick the input it's plugged into. With two inputs, keep the guitar in one and the mic in the other. With one, the guitar rig goes quiet while the mic is on.
 - Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
@@ -41,12 +41,17 @@ DRUMS AND TOOLS TOGETHER
 - Play scale now follows the tempo, in the note value closest to its old speed. The metronome's beats per bar follow the drums as well.
 - If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
 
+NEW IN 0.17
+- Band: the chord changes sit beside the Play button, on every Band tab. The bar you're in fills up as it plays, and the next one is outlined. Pick the key and the progression right there, or click a chord for its fingerings.
+- Drums moved inside Band. The Drums tab opens there, with the Play button, tempo and chords still on top. Drums only plays just the drums.
+- Click the tempo in Band to type one.
+- Shortcuts: Band is Ctrl+4, Tools Ctrl+5, Rig Ctrl+6, Vocal Ctrl+7, Notepad Ctrl+8, Settings Ctrl+9.
+
 NEW IN 0.16
 - Band: a new screen with drums, bass, keys and guitar. Pick who's playing, press Play, and change anything while it runs. There are 22 ready-made styles, and you can save your own.
 - Each player has a sound, a part, a feel, fills and tone. Keys: grand, upright, Rhodes, Wurlitzer, 80s electric grand, organ and soft pad. Bass: fingered, round, bright jazz, upright and synth. Guitar: acoustic, clean, hollow body and crunch.
-- A style also sets the groove and kit on the Drums screen. The bass follows the kick, including a feel or swing you've changed there.
+- A style also sets the groove and kit under Drums. The bass follows the kick, including a feel or swing you've changed there.
 - Changes is now Band > Chords, where you also record a loop. Bass and drums can play along with your loop.
-- Screens moved up one shortcut to make room: Band is Ctrl+4, Tools Ctrl+5, Rig Ctrl+6, Drums Ctrl+7, Vocal Ctrl+8.
 
 NEW IN 0.15
 - Piano: in Tools > Changes, set Sound to Piano or Piano + pad. It starts on held chords, so there's room to play over it. There are six new progressions too, and a chord volume.
@@ -91,7 +96,7 @@ LOOPER (Campfire, under the pedalboard)
 
 SHORTCUTS
 - Alt+1 to 9 (and 0 for the tenth) steps on that pedal from any screen; add Shift for its second switch
-- Ctrl+1 to 9 (and 0 for the tenth) screens, F8 tuner, F9 record, F11 full screen
+- Ctrl+1 to 9 screens, F8 tuner, F9 record, F11 full screen
 - With a clip open: Space play, arrows move and change speed, A / B / L loop
 
 SETUP TIPS

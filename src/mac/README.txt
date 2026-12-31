@@ -1,4 +1,4 @@
-WOODSHED FOR MAC 0.16
+WOODSHED FOR MAC 0.17
 
 START
 1. Drag Woodshed into your Applications folder, then open it.
@@ -26,12 +26,17 @@ LOGIC PRO AND GARAGEBAND
 - Close Woodshed or turn its rig off while you use the plugin, or you'll hear your guitar twice.
 - When you update Woodshed, open it once and it updates the plug-ins too.
 
+NEW IN 0.17
+- Band: the chord changes sit beside the Play button, on every Band tab. The bar you're in fills up as it plays, and the next one is outlined. Pick the key and the progression right there, or click a chord for its fingerings.
+- Drums moved inside Band. The Drums tab opens there, with the Play button, tempo and chords still on top. Drums only plays just the drums.
+- Click the tempo in Band to type one.
+- Shortcuts: Band is Command+4, Tools Command+5, Rig Command+6, Vocal Command+7, Notepad Command+8, Settings Command+9.
+
 NEW IN 0.16
 - Band: a new screen with drums, bass, keys and guitar. Pick who's playing, press Play, and change anything while it runs. There are 22 ready-made styles, and you can save your own.
 - Each player has a sound, a part, a feel, fills and tone. Keys: grand, upright, Rhodes, Wurlitzer, 80s electric grand, organ and soft pad. Bass: fingered, round, bright jazz, upright and synth. Guitar: acoustic, clean, hollow body and crunch.
-- A style also sets the groove and kit on the Drums screen. The bass follows the kick, including a feel or swing you've changed there.
+- A style also sets the groove and kit under Drums. The bass follows the kick, including a feel or swing you've changed there.
 - Changes is now Band > Chords, where you also record a loop. Bass and drums can play along with your loop.
-- Screens moved up one shortcut to make room: Band is Command+4, Tools Command+5, Rig Command+6, Drums Command+7, Vocal Command+8.
 
 NEW IN 0.15
 - Piano: in Tools > Changes, set Sound to Piano or Piano + pad. It starts on held chords, so there's room to play over it. There are six new progressions too, and a chord volume.
@@ -52,7 +57,7 @@ MOON REEL (new in 0.14, in the app and in Woodshed Rig)
 - A tape echo pedal with three playback heads and a built-in spring reverb. Pick heads and reverb on its label. Rate sets the echo time (head 1, 69 to 177 ms; heads 2 and 3 land later), and turning it bends the pitch like real tape. Past about 8.5, Repeats starts to build on itself, so mind the volume. Tape age makes the echoes darker, wobblier and rougher.
   It's our own model, built from the published figures of the Roland RE-201 Space Echo and not measured from a real one. Roland has nothing to do with this app.
 
-VOCAL (new in 0.13: Command+8)
+VOCAL (new in 0.13: Command+7)
 - Sing or talk through a tube preamp, opto compressor and four-band EQ, alongside the guitar rig, drums and looper.
 - Turn mic on, and pick the input it's plugged into. With two inputs, keep the guitar in one and the mic in the other. With one, the guitar rig goes quiet while the mic is on.
 - Use headphones: a live mic near speakers howls. For the same reason the mic is always off when you open Woodshed.
@@ -76,7 +81,7 @@ DRUMS AND TOOLS TOGETHER (new in 0.12)
 - If a tool sounds a touch early or late (Bluetooth, or two different outputs), use Line up by ear.
 
 SHORTCUTS (also in the Play menu)
-- Command+1 to 9 (and 0 for the tenth) screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
+- Command+1 to 9 screens. Option+1 to 9, and 0 for the tenth, step on that pedal; add Shift for its second switch
 - Command+D drums, Shift+Command+D fill. Command+L loop, Command+. stop it, Shift+Command+L undo a layer
 - Command+T tuner, Shift+Command+R record, Command+E rotary slow or fast, Control+Command+F full screen
 - With a clip open: Space play, arrows move and change speed, A / B / L loop
